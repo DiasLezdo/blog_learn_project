@@ -1,116 +1,120 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import React from "react";
 
-const page = async () => {
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "How Belogoo collects, uses and protects your information.",
+};
+
+const sections = [
+  {
+    id: "information-we-collect",
+    title: "Information we collect",
+    body: [
+      "Account details you give us when you sign up: your name, email address and password (stored as a hash, never in plain text).",
+      "Profile information you choose to add, such as a photo, bio, profession, username and links to your social profiles.",
+      "Content you create, including stories, drafts, comments, likes, bookmarks and your reading history, so we can show them back to you.",
+      "Basic technical data needed to run the service, such as your session cookie and the time your account was created.",
+    ],
+  },
+  {
+    id: "how-we-use-your-information",
+    title: "How we use your information",
+    body: [
+      "To run your account and publish your stories under your name.",
+      "To send transactional email, such as one-time verification and password reset codes.",
+      "To show you notifications about activity on your stories and the writers you follow, according to your preferences.",
+      "To keep the service safe, for example by preventing abuse and investigating problems.",
+    ],
+  },
+  {
+    id: "third-party-services",
+    title: "Third-party services",
+    body: [
+      "Images you upload (covers, in-story images and profile photos) are stored by Cloudinary.",
+      "Our database is hosted on MongoDB Atlas.",
+      "Transactional email is delivered through an SMTP provider.",
+      "Embedded media (for example YouTube videos) is served by the respective platform and subject to its own policy.",
+    ],
+  },
+  {
+    id: "data-security",
+    title: "Data security",
+    body: [
+      "Passwords are hashed with bcrypt. Sessions use signed, HTTP-only cookies that expire after one day.",
+      "Only you and administrators can see your drafts and private stories.",
+      "No method of transmission or storage is perfectly secure; we work to protect your data but cannot guarantee absolute security.",
+    ],
+  },
+  {
+    id: "your-rights-and-choices",
+    title: "Your rights and choices",
+    body: [
+      "You can edit your profile, username and notification preferences at any time from Settings.",
+      "You can delete any story, comment or bookmark you created.",
+      "To delete your account entirely, contact us and we will remove your account and associated content.",
+    ],
+  },
+  {
+    id: "childrens-privacy",
+    title: "Children's privacy",
+    body: ["Belogoo is not directed at children under 13 and we do not knowingly collect personal information from them."],
+  },
+  {
+    id: "changes",
+    title: "Changes to this policy",
+    body: ["We may update this policy from time to time. Material changes will be announced on the site. Continued use after a change means you accept the updated policy."],
+  },
+];
+
+export default function PrivacyPage() {
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-3 dark:text-cyan-500">
-      <h5 className="mt-5">Effective Date: [02-11-25]</h5>
-      <p>
-        Welcome to Belogoo. This Privacy Policy explains how we collect, use,
-        and safeguard your information when you visit or interact with our
-        website. By accessing or using Belogoo, you agree to the practices
-        described in this policy.
-      </p>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Information We Collect</h2>
-        <p>
-          Account Registration: If you choose to register for an account, we may
-          collect personal details such as your name, email address, username,
-          and any other information you voluntarily provide. User Content: When
-          you post your art, write blog posts, or leave comments, the content
-          you submit becomes publicly visible. While we do not claim ownership
-          of your content, by submitting it you grant Belogoo a license to
-          display and distribute it on our platform.Usage Data: We may
-          automatically collect information such as your IP address, browser
-          type, operating system, referring URLs, pages viewed, and other usage
-          statistics. This information is used to analyze trends and administer
-          the site. Cookies and Similar Technologies: We may use cookies or
-          similar technologies to enhance your experience, remember your
-          preferences, and understand how you interact with our site. You can
-          control cookie settings through your browser, but note that disabling
-          cookies may affect functionality.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">How We Use Your Information</h2>
-        <p>
-          Belogoo uses the collected information for several purposes, including
-          to: Provide and maintain our website. Enhance and personalize your
-          experience on our platform. Monitor and analyze usage and trends to
-          improve our services. Communicate with you regarding updates,
-          promotional offers, or important notices related to your account and
-          our services. Ensure the security of our platform and prevent misuse.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Third-Party Services</h2>
-        <p>
-          Authentication: We do not use any third-party authentication services.
-          Other Services: While we currently do not integrate external
-          authentication providers, we may use third-party analytics or
-          performance monitoring tools. These services may collect data as
-          described above. Please note that these third parties have their own
-          privacy policies that govern their use of your data.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Data Security</h2>
-        <p>
-          We implement a variety of technical and organizational measures to
-          safeguard your personal information. However, no method of
-          transmission or storage is completely secure. While we strive to
-          protect your data, we cannot guarantee absolute security.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Your Rights and Choices</h2>
-        <p>
-          Depending on your jurisdiction, you may have rights regarding your
-          personal information, such as: The right to access the data we hold
-          about you. The right to request correction or deletion of your data.
-          The right to restrict or object to our processing of your data.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Children’s Privacy</h2>
-        <p>
-          Belogoo is not intended for individuals under the age of 13. We do not
-          knowingly collect personal information from children under 13. If you
-          believe that we have inadvertently collected such information, please
-          contact us so that we can promptly remove it.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Changes to This Privacy Policy</h2>
-        <p>
-          We may update this Privacy Policy from time to time. Any changes will
-          be posted on this page with a revised effective date. We encourage you
-          to review this policy periodically to stay informed about how we
-          protect your information. Your continued use of Belogoo after any
-          modifications signifies your acceptance of the updated terms.
-        </p>
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
-        <h2 className="text-xl font-medium">Contact Us</h2>
-        <p>
-          If you have any questions, concerns, or requests regarding this
-          Privacy Policy or our data practices, please contact us at:
-        </p>
-        <ul>
-          <li>
-            Email :{" "}
-            <Link href={"mailto:diazlezdo@gmail.com"}>team@belogoo.com</Link>
-          </li>
-          <li>
-            Contact :{" "}
-            <Link className="text-blue-500 dark:text-white" href={"/contact"}>
-              here
-            </Link>
-          </li>
-        </ul>
+    <div className="container-page py-12 animate-in lg:py-16">
+      <div className="grid gap-10 lg:grid-cols-[14rem_1fr] lg:gap-16">
+        <nav aria-label="On this page" className="hidden lg:block lg:self-start lg:sticky lg:top-24">
+          <p className="mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-fg-subtle">On this page</p>
+          <ol className="space-y-2 text-sm">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="link-muted">
+                  {s.title}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="#contact" className="link-muted">
+                Contact us
+              </a>
+            </li>
+          </ol>
+        </nav>
+
+        <article className="prose prose-article max-w-prose">
+          <p className="font-sans text-xs font-medium uppercase tracking-[0.25em] text-accent">Legal</p>
+          <h1 className="mt-2">Privacy policy</h1>
+          <p className="lead">
+            This policy explains what information Belogoo collects, why we collect it and how you can control it. Last
+            updated November 2026.
+          </p>
+          {sections.map((s) => (
+            <section key={s.id} id={s.id}>
+              <h2>{s.title}</h2>
+              <ul>
+                {s.body.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <section id="contact">
+            <h2>Contact us</h2>
+            <p>
+              Questions about this policy or your data? Use the{" "}
+              <Link href="/contact">contact page</Link> and include the email you signed up with.
+            </p>
+          </section>
+        </article>
       </div>
     </div>
   );
-};
-
-export default page;
+}

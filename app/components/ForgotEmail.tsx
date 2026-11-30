@@ -1,67 +1,72 @@
 "use client";
-import React, { MouseEvent, useState } from "react";
-import { PiSpinnerGapThin } from "react-icons/pi";
+import { useState } from "react";
+import { Mail } from "lucide-react";
 import { navToOtp } from "../signup/actions";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { Field, FieldError, Hint, Label } from "./ui/Field";
+import { useToast } from "./ui/Toast";
 
 const ForgotEmail = () => {
-  const [error, setError] = useState<string | boolean>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [email, setEmail] = useState<string>("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const toast = useToast();
 
-  const submitHandler = async (e: MouseEvent<HTMLButtonElement>) => {
+  const submitHandler = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (email.length < 5) {
-      return setError("Enter valid Email");
+    if (email.length < 5 || !/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Enter a valid email address.");
+      document.getElementById("forgot-email")?.focus();
+      return;
     }
-
-    setLoading(true);
     setError("");
-    const res = await fetch("/api/user/forget/email", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email }),
-    });
-
-    const result = await res.json();
-
-    setLoading(false);
-
-    if (res.status == 200) {
-      return navToOtp(result.user, "password");
-    } else {
-      setError(result.error);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/user/forget/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.status == 200) {
+        toast.success("Code sent", "Check your inbox for a reset code.");
+        return navToOtp(result.user, "password");
+      } else {
+        setError(result.error || result.message || "We couldn't find that account.");
+        document.getElementById("forgot-email")?.focus();
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
+
   return (
-    <div>
-      <form>
-        <div className="mb-6">
-          <input
-            type="email"
-            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            placeholder="example@mail.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {error && <h6 className="text-sm text-red-600">{error}</h6>}
-        </div>
-        <button
-          type="submit"
-          className="block text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-          onClick={submitHandler}
-        >
-          {loading ? (
-            <PiSpinnerGapThin className="inline text-center" />
-          ) : (
-            "Enter"
-          )}
-        </button>
-      </form>
-    </div>
+    <form onSubmit={submitHandler} noValidate className="space-y-4">
+      <Field>
+        <Label htmlFor="forgot-email">Email</Label>
+        <Input
+          id="forgot-email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          leftIcon={<Mail aria-hidden />}
+          autoFocus
+          aria-invalid={!!error}
+          aria-describedby={error ? "forgot-email-error" : "forgot-email-hint"}
+        />
+        <Hint className={error ? "sr-only" : undefined}>We&apos;ll email you a one-time code to reset your password.</Hint>
+        <FieldError id="forgot-email-error">{error}</FieldError>
+      </Field>
+      <Button type="submit" className="w-full" size="lg" loading={loading}>
+        Send reset code
+      </Button>
+    </form>
   );
 };
 

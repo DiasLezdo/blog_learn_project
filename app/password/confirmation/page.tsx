@@ -1,25 +1,30 @@
-import ConfirmPass from "@/app/components/ConfirmPass";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import React from "react";
+import ConfirmPass from "@/app/components/ConfirmPass";
+import { AuthShell } from "@/app/components/auth/AuthShell";
 
-const page = async () => {
+export const metadata: Metadata = { title: "Choose a new password" };
+
+export default async function ConfirmPasswordPage() {
   const cookieStore = await cookies();
-
   const value = cookieStore.get("changePasswordUser");
-
-  console.log("cookieStore", value?.value);
 
   if (!value?.value) {
     return redirect("/signin");
   }
 
   return (
-    <div className="p-5 border rounded text-center dark:border-slate-600 dark:text-cyan-500 max-w-lg mx-auto mt-5 flex flex-col gap-3">
-      <h1>Change Your Password</h1>
-      <ConfirmPass value={value?.value} />
-    </div>
+    <AuthShell
+      title="Choose a new password"
+      subtitle={
+        <>
+          Setting a new password for <span className="font-medium text-fg">{value.value}</span>.
+        </>
+      }
+      quote="A fresh page is the most hopeful thing in the world."
+    >
+      <ConfirmPass value={value.value} />
+    </AuthShell>
   );
-};
-
-export default page;
+}

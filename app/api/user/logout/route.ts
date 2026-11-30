@@ -1,7 +1,7 @@
 import { deleteSession } from "@/libs/session";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     await deleteSession();
     return new Response(JSON.stringify({ message: "User Logout success." }), {
@@ -9,9 +9,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("Authentication error:", error);
-    new Response(JSON.stringify({ message: "Internal Server Error." }), {
-      status: 500,
-    });
-    return NextResponse.redirect(new URL("/error/server", req.url));
+    return NextResponse.json({ error: "Internal Server Error." }, { status: 500 });
   }
 }

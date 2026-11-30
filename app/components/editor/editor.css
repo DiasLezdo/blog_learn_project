@@ -1,0 +1,167 @@
+/* Tiptap editor surface */
+.belogoo-editor .tiptap {
+  outline: none;
+  min-height: 50vh;
+  padding-bottom: 30vh;
+}
+.belogoo-editor .tiptap p.is-editor-empty:first-child::before,
+.belogoo-editor .tiptap .is-empty[data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: rgb(var(--c-fg-subtle));
+  font-style: italic;
+}
+.belogoo-editor .tiptap .ProseMirror-selectednode,
+.belogoo-editor .tiptap figure.ProseMirror-selectednode,
+.belogoo-editor .tiptap .embed-node.ProseMirror-selectednode,
+.belogoo-editor .tiptap div[data-youtube-video].ProseMirror-selectednode {
+  outline: 2px solid rgb(var(--c-accent));
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.belogoo-editor .tiptap .ProseMirror-gapcursor::after {
+  border-top: 1px solid rgb(var(--c-fg));
+}
+.belogoo-editor .tiptap hr.ProseMirror-selectednode::before {
+  color: rgb(var(--c-accent));
+}
+.belogoo-editor .tiptap [data-align="center"] {
+  text-align: center;
+}
+.belogoo-editor .tiptap [data-align="right"] {
+  text-align: right;
+}
+
+/* Text alignment on paragraphs/headings (also needed in globals.css for the reader) */
+.prose-article :where(p[data-align="center"], h2[data-align="center"], h3[data-align="center"], h4[data-align="center"]) {
+  text-align: center;
+}
+.prose-article :where(p[data-align="right"], h2[data-align="right"], h3[data-align="right"], h4[data-align="right"]) {
+  text-align: right;
+}
+
+/* Tables while editing */
+.belogoo-editor .tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  margin: 1.5em 0;
+  overflow: hidden;
+}
+.belogoo-editor .tiptap td,
+.belogoo-editor .tiptap th {
+  border: 1px solid rgb(var(--c-edge-strong));
+  padding: 0.5em 0.75em;
+  vertical-align: top;
+  position: relative;
+  min-width: 4em;
+}
+.belogoo-editor .tiptap th {
+  background: rgb(var(--c-raised));
+  font-weight: 600;
+}
+.belogoo-editor .tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--c-accent) / 0.12);
+  pointer-events: none;
+}
+.belogoo-editor .tiptap .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: rgb(var(--c-accent));
+  pointer-events: none;
+}
+
+/* Figures */
+.belogoo-editor .tiptap figure {
+  margin: 1.5em 0;
+}
+.belogoo-editor .tiptap figure img {
+  display: block;
+  border-radius: 12px;
+  max-width: 100%;
+}
+.belogoo-editor .tiptap figure[data-align="center"] img,
+.belogoo-editor .tiptap figure img:not([data-align]) {
+  margin-left: auto;
+  margin-right: auto;
+}
+.belogoo-editor .tiptap figcaption {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8em;
+  color: rgb(var(--c-fg-muted));
+  text-align: center;
+  margin-top: 0.6em;
+  min-height: 1.4em;
+}
+.belogoo-editor .tiptap figcaption.is-empty::before {
+  content: "Write a caption (optional)";
+  color: rgb(var(--c-fg-subtle));
+  font-style: italic;
+}
+.belogoo-editor .figure-uploading img {
+  opacity: 0.5;
+  filter: blur(1px);
+}
+
+/* Task list */
+.belogoo-editor .tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.belogoo-editor .tiptap ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+}
+.belogoo-editor .tiptap ul[data-type="taskList"] li > label {
+  margin-top: 0.4em;
+}
+.belogoo-editor .tiptap ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.belogoo-editor .tiptap ul[data-type="taskList"] input[type="checkbox"] {
+  accent-color: rgb(var(--c-accent));
+  width: 1em;
+  height: 1em;
+  cursor: pointer;
+}
+
+/* Code block */
+.belogoo-editor .tiptap pre {
+  position: relative;
+}
+.belogoo-editor .tiptap pre code {
+  background: none;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Embeds */
+.belogoo-editor .tiptap iframe {
+  pointer-events: none;
+}
+.belogoo-editor .tiptap .embed-node,
+.belogoo-editor .tiptap div[data-youtube-video] {
+  margin: 1.5em 0;
+}
+
+/* Drop cursor */
+.belogoo-editor .tiptap .ProseMirror-dropcursor {
+  background: rgb(var(--c-accent));
+}
+
+/* Distraction-free: hide scrollbars nicely */
+.editor-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--c-edge-strong)) transparent;
+}

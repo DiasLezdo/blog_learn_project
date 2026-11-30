@@ -1,47 +1,28 @@
-import React from "react";
-import Link from "next/link";
-import FeedBack from "@/models/feedback";
-import FeedBackCard from "@/app/components/FeedBackCard";
 import dbConnect from "@/libs/dbConn";
+import FeedBack from "@/models/feedback";
+import { FeedbackList, type FeedbackRow } from "@/app/components/admin/FeedbackList";
 
-const page = async ({
-  searchParams,
-}: {
-  searchParams: Promise<{ page: string }>;
-}) => {
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Feedback · Admin" };
+
+export default async function AdminFeedbackPage() {
   await dbConnect();
-
-  const feedBacks = await FeedBack.find()
-    .sort({ timestamp: -1 })
-    .limit(parseInt((await searchParams).page) ?? 9);
+  const docs = await FeedBack.find().sort({ createdAt: -1 }).limit(300).lean<any[]>();
+  const items: FeedbackRow[] = docs.map((f) => ({
+    _id: String(f._id),
+    email: f.email ?? "",
+    subject: f.subject ?? "",
+    message: f.message ?? "",
+    createdAt: f.createdAt ? new Date(f.createdAt).toISOString() : new Date().toISOString(),
+  }));
 
   return (
-    <>
-      <div className="dark:text-cyan-500 mt-2 flex flex-col flex-wrap justify-evenly gap-3">
-        {feedBacks.map((e) => {
-          return (
-            <FeedBackCard
-              key={e._id}
-              email={e.email}
-              subject={e.subject}
-              message={e.message}
-              date={e.createdAt}
-            />
-          );
-        })}
-      </div>
-      {feedBacks.length > 9 && (
-        <button
-          type="button"
-          className="w-full text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-        >
-          <Link href={"?page=" + parseInt((await searchParams).page) + 6}>
-            Load more
-          </Link>
-        </button>
-      )}
-    </>
+    <div className="space-y-6 animate-in">
+      <header>
+        <h1 className="text-3xl font-semibold">Feedback</h1>
+        <p className="mt-1 text-sm text-fg-muted">Messages sent through the contact form, newest first.</p>
+      </header>
+      <FeedbackList items={items} />
+    </div>
   );
-};
-
-export default page;
+}

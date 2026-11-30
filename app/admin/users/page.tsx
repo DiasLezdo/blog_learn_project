@@ -1,68 +1,45 @@
-import React from "react";
-import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { decrypt } from "@/libs/session";
-import AdminUsers from "@/app/components/AdminUsers";
-import User from "@/models/user";
 import dbConnect from "@/libs/dbConn";
+import { getCurrentUser } from "@/libs/auth";
+import User from "@/models/user";
+import Post from "@/models/post";
+import { UsersTable, type UserRow } from "@/app/components/admin/UsersTable";
 
-const page = async ({
-  searchParams,
-}: {
-  searchParams: Promise<{ page: string }>;
-}) => {
-  const gg = (await cookies()).get("session");
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Users · Admin" };
 
-  if (!gg) {
-    return redirect("/signin");
-  }
-
-  const decrp = await decrypt(gg?.value);
-
-  if (decrp?.role !== 1) {
-    return redirect("/error/other");
-  }
+export default async function AdminUsersPage() {
+  const me = await getCurrentUser();
+  if (!me || me.role !== 1) redirect("/error/other");
 
   await dbConnect();
+  const [users, counts] = await Promise.all([
+    User.find().sort({ createdAt: -1 }).select("firstName lastName email avatar role verify profession createdAt followers").lean<any[]>(),
+    Post.aggregate([{ $group: { _id: "$createdUser", n: { $sum: 1 } } }]),
+  ]);
+  const postCount = new Map<string, number>(counts.map((c: any) => [String(c._id), c.n]));
 
-  const users = await User.find()
-    .sort({ timestamp: -1 })
-    .limit(parseInt((await searchParams).page) ?? 9);
+  const rows: UserRow[] = users.map((u) => ({
+    _id: String(u._id),
+    firstName: u.firstName ?? "",
+    lastName: u.lastName ?? "",
+    email: u.email ?? "",
+    avatar: u.avatar ?? "",
+    role: u.role ?? 0,
+    verify: !!u.verify,
+    profession: u.profession ?? "",
+    createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : new Date().toISOString(),
+    postsCount: postCount.get(String(u._id)) ?? 0,
+    followersCount: Array.isArray(u.followers) ? u.followers.length : 0,
+  }));
 
   return (
-    <>
-      <div className="dark:text-cyan-500 mt-2 flex flex-row flex-wrap justify-evenly">
-        {users.map((e, i) => {
-          return (
-            <AdminUsers
-              key={i}
-              _id={e._id}
-              firstName={e.firstName}
-              lastName={e.lastName}
-              avatar={e.avatar}
-              twitter={e.twitter}
-              facebook={e.facebook}
-              linkedin={e.linkedin}
-              bio={e.bio}
-              profession={e.profession}
-              email={e.email}
-            />
-          );
-        })}
-      </div>
-      {users.length > 9 && (
-        <button
-          type="button"
-          className="w-full text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-        >
-          <Link href={"?page=" + parseInt((await searchParams).page) + 6}>
-            Load more
-          </Link>
-        </button>
-      )}
-    </>
+    <div className="space-y-6 animate-in">
+      <header>
+        <h1 className="text-3xl font-semibold">Users</h1>
+        <p className="mt-1 text-sm text-fg-muted">{rows.length} accounts. Deleting a user also removes their stories.</p>
+      </header>
+      <UsersTable users={rows} currentUserId={me._id} />
+    </div>
   );
-};
-
-export default page;
+}

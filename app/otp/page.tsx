@@ -1,27 +1,38 @@
-import React from "react";
-import OTP from "../components/OTP";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import OTP from "../components/OTP";
+import { AuthShell } from "../components/auth/AuthShell";
 
-const page = async () => {
+export const metadata: Metadata = { title: "Verify your email" };
+
+export default async function OtpPage() {
   const cookieStore = await cookies();
-
   const value = cookieStore.get("OtpValidUser");
   const valueOfType = cookieStore.get("typeOfOtp");
-
-  console.log("cookieStore", value?.value);
 
   if (!value?.value) {
     return redirect("/signin");
   }
 
-  return (
-    <div className="p-5 border rounded text-center dark:border-slate-600 dark:text-cyan-500 max-w-lg mx-auto mt-5 flex flex-col gap-3">
-      <h1>Enter Your OTP</h1>
-      <p>Check your email</p>
-      <OTP useEmail={value?.value} type={valueOfType?.value} />
-    </div>
-  );
-};
+  const isReset = valueOfType?.value === "password";
 
-export default page;
+  return (
+    <AuthShell
+      title={isReset ? "Check your email" : "Verify your email"}
+      subtitle={isReset ? "Enter the code we sent you to continue resetting your password." : "One last step. Enter the code from your inbox to activate your account."}
+      quote="Good things take a moment. Great stories take a lifetime."
+      footer={
+        <>
+          Wrong account?{" "}
+          <Link href="/signin" className="font-medium text-accent hover:underline">
+            Back to sign in
+          </Link>
+        </>
+      }
+    >
+      <OTP useEmail={value.value} type={valueOfType?.value} />
+    </AuthShell>
+  );
+}

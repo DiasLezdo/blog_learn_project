@@ -85,13 +85,8 @@ export async function PUT(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("Authentication error:", error);
-    new Response(
-      JSON.stringify({ errorCatch: error, message: "Internal Server Error." }),
-      {
-        status: 500,
-      }
-    );
-    return NextResponse.redirect(new URL("/error/server", req.url));
+    const message = error instanceof Error ? error.message : "Internal Server Error.";
+    console.error("Avatar upload error:", error);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -59,6 +59,6 @@ export async function POST(req: NextRequest) {
         status: 500,
       }
     );
-    return NextResponse.redirect(new URL("/error/server", req.url));
+    return NextResponse.json({ error: "Internal Server Error." }, { status: 500 });
   }
 }

@@ -1,93 +1,61 @@
-import { decrypt } from "@/libs/session";
-import Post, { IPost } from "@/models/post";
-import { HydratedDocument } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
-
-import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+import { HydratedDocument } from "mongoose";
 import dbConnect from "@/libs/dbConn";
+import { getSessionUserFromRequest } from "@/libs/auth";
+import { uploadImage } from "@/libs/cloudinary";
+import { applyPostFields, readPostFields, validatePublishable } from "@/libs/posts";
+import Post, { IPost } from "@/models/post";
 
-cloudinary.config({
-  cloud_name: process.env.CLOUD_NAME,
-  api_key: process.env.CLOUD_API_KEY,
-  api_secret: process.env.CLOUD_API_SECRET,
-  //   secure_distribution: "mydomain.com",  // add after host
-  //   upload_prefix: "myprefix.com",
-});
-
+/**
+ * POST /api/post  (multipart form)
+ * Original fields: title, description, visible, content, thumbnail (File)
+ * Added (all optional): subtitle, status (draft|published|scheduled), scheduledAt,
+ *   tags (comma separated), category, slug, seoTitle, seoDescription, coverAlt,
+ *   thumbnailUrl (already-uploaded cover URL instead of a File)
+ * Response: { message: "Post Added", id }
+ */
 export async function POST(req: NextRequest) {
   try {
-
     await dbConnect();
+    const data = await req.formData();
 
-    // Access form data from the request
-    const data = await req.formData(); // Correcting formData() usage
-
-    // Get session cookie
-    const gg = await req.cookies.get("session");
-
-    if (!gg) {
-      return new Response(JSON.stringify({ message: "Session not found" }), {
-        status: 401,
-      });
+    const session = await getSessionUserFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ message: "Session not found", error: "Session not found" }, { status: 401 });
     }
 
-    // Decrypt session cookie value
-    const sessionValue = await decrypt(gg?.value);
-    if (!sessionValue) {
-      return new Response(JSON.stringify({ message: "Invalid session" }), {
-        status: 401,
-      });
+    const input = readPostFields(data);
+    const file = data.get("thumbnail");
+    const thumbnailUrl = data.get("thumbnailUrl");
+
+    let thumbnail = "";
+    if (file instanceof File && file.size > 0) {
+      const uploaded = await uploadImage(file, "next-beloogo");
+      thumbnail = uploaded.secure_url;
+    } else if (typeof thumbnailUrl === "string" && /^https:\/\//.test(thumbnailUrl)) {
+      thumbnail = thumbnailUrl;
     }
 
-    const file = data.get("thumbnail") as File;
+    const post: HydratedDocument<IPost> = new Post({ createdUser: session._id, thumbnail });
+    applyPostFields(post, input, { isNew: true });
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = new Uint8Array(arrayBuffer);
-    const uploadResult = await new Promise<UploadApiResponse>(
-      (resolve, reject) => {
-        const uploadStream = cloudinary.uploader.upload_stream(
-          {
-            folder: "next-beloogo",
-          },
-          (error, result) => {
-            if (error || !result) {
-              reject(error || new Error("Upload failed"));
-              return;
-            }
-            resolve(result);
-          }
-        );
-
-        uploadStream.end(buffer);
-      }
-    );
-
-    // Update user avatar
-    if (uploadResult.secure_url) {
-      const post: HydratedDocument<IPost> = new Post({
-        content: data.get("content"),
-        description: data.get("description"),
-        visible: data.get("visible"),
-        title: data.get("title"),
-        createdUser: sessionValue._id,
-        thumbnail: uploadResult.secure_url,
+    if (post.status !== "draft") {
+      const problem = validatePublishable({
+        title: post.title,
+        description: post.description,
+        content: post.content,
+        thumbnail: post.thumbnail,
       });
-
-      await post.save();
-      // console.log("Post saved:", result);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    } else if (!post.title) {
+      post.title = "Untitled draft";
     }
 
-    return new Response(JSON.stringify({ message: "Post Added" }), {
-      status: 200,
-    });
+    await post.save();
+    return NextResponse.json({ message: "Post Added", id: String(post._id), status: post.status }, { status: 200 });
   } catch (error) {
-    console.error("Authentication error:", error);
-    new Response(
-      JSON.stringify({ errorCatch: error, error: "Internal Server Error." }),
-      {
-        status: 500,
-      }
-    );
-    return NextResponse.redirect(new URL("/error/server", req.url));
+    const message = error instanceof Error ? error.message : "Internal Server Error.";
+    console.error("Create post error:", error);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

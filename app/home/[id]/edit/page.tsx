@@ -1,245 +1,88 @@
 "use client";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import React, {
-  ChangeEvent,
-  MouseEvent,
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-import { PiSpinnerGapThin } from "react-icons/pi";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { FileWarning } from "lucide-react";
+import { EditorShell } from "@/app/components/editor/EditorShell";
+import type { LoadedPost } from "@/app/components/editor/types";
+import { ErrorView } from "@/app/components/layout/ErrorView";
+import { Button } from "@/app/components/ui/Button";
+import Loading from "@/app/post/loading";
 
-const JoditEdit = dynamic(() => import("@/app/components/JoditEdit"), {
-  loading: () => <p>Loading...</p>,
-});
+function toLocalDateTime(value?: string | null) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
-const EditPost = () => {
-  const [data, setData] = useState("");
-  const [title, setTitle] = useState("");
-  const [thumbnail, setThumbnail] = useState<File | undefined>(undefined);
-  const [thumbnailString, setThumbnailString] = useState<string>("");
-  const [description, setDescription] = useState("");
-  const [visible, setVisible] = useState("public");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
+export default function EditPostPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
+  const [post, setPost] = useState<LoadedPost | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const getData = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    const post = await fetch("/api/post/" + params.id);
-    const result = await post.json();
-
-    if (post.status === 200) {
-      console.log("post", result);
-      setData(result.post.content);
-      setTitle(result.post.title);
-      setDescription(result.post.description);
-      setVisible(result.post.visible);
-      setThumbnailString(result.post.thumbnail);
+    setError(null);
+    try {
+      const res = await fetch(`/api/post/${params.id}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.post) {
+        setError(res.status === 401 ? "Please sign in to edit this story." : data.error === "Not Auth" ? "You can only edit your own stories." : "We couldn't find that story.");
+        return;
+      }
+      const p = data.post;
+      setPost({
+        _id: String(p._id),
+        title: p.title ?? "",
+        subtitle: p.subtitle ?? "",
+        content: p.content ?? "",
+        description: p.description ?? "",
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        category: p.category ?? "",
+        slug: p.slug ?? "",
+        slugTouched: !!p.slug,
+        seoTitle: p.seoTitle ?? "",
+        seoDescription: p.seoDescription ?? "",
+        visible: p.visible === "private" || p.visible === "unlisted" ? p.visible : "public",
+        status: p.status === "draft" || p.status === "scheduled" ? p.status : "published",
+        scheduledAt: toLocalDateTime(p.scheduledAt),
+        coverUrl: p.thumbnail ?? "",
+        coverAlt: p.coverAlt ?? "",
+        updatedAt: p.updatedAt ?? "",
+        versions: (p.versions ?? []).map((v: any) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })),
+      });
+    } catch {
+      setError("Something went wrong while loading the story.");
+    } finally {
       setLoading(false);
-    } else if (post.status === 401) {
-      setError(result.error);
-    } else {
-      router.push("/home");
     }
-  }, [params.id, router]); // include router if it can change
+  }, [params.id]);
 
   useEffect(() => {
-    getData();
-  }, [getData]);
+    load();
+  }, [load]);
 
-  function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]; // Check if files is not null and get the first file
-    if (file) {
-      setThumbnail(file); // Set the file as photo
-    }
+  if (loading) return <Loading />;
+  if (error || !post) {
+    return (
+      <ErrorView
+        code="Editor"
+        title="Can't open this story"
+        description={error ?? "Unknown error"}
+        actions={
+          <>
+            <Button href="/dashboard/posts" leftIcon={<FileWarning className="h-4 w-4" />}>
+              Go to my posts
+            </Button>
+            <Button variant="ghost" onClick={load}>
+              Try again
+            </Button>
+          </>
+        }
+      />
+    );
   }
-
-  const submitHandler = async (e: MouseEvent<HTMLElement>) => {
-    e.preventDefault();
-
-    if (data.length < 10) {
-      return setError("Enter Valid content.");
-    }
-    if (title.length < 3) {
-      return setError("Enter valid title");
-    }
-    if (description.length < 6) {
-      return setError("Enter valid title");
-    }
-
-    const formData = new FormData();
-    formData.append("content", data);
-    formData.append("title", title);
-    formData.append("description", description);
-    formData.append("visible", visible);
-    if (thumbnail) {
-      formData.append("thumbnail", thumbnail);
-    }
-
-    setLoading(true);
-    setError("");
-    const res = await fetch("/api/post/" + params.id, {
-      method: "PUT",
-      // headers: {
-      //   "Content-Type": "multipart/form-data",
-      // },
-      // body: JSON.stringify({
-      //   content: data,
-      //   title,
-      //   description,
-      //   visible,
-      // }),
-      body: formData,
-    });
-
-    const result = await res.json();
-
-    setLoading(false);
-
-    if (res.status == 200) {
-      return router.push("/home");
-    } else {
-      setError(result.error);
-    }
-  };
-
-  const deleteHandler = async (e: MouseEvent<HTMLElement>) => {
-    e.preventDefault();
-
-    setLoading(true);
-    setError("");
-    const res = await fetch("/api/post/" + params.id, {
-      method: "DELETE",
-      // headers: {
-      //   "Content-Type": "multipart/form-data",
-      // },
-    });
-
-    const result = await res.json();
-
-    setLoading(false);
-
-    if (res.status == 200) {
-      return router.push("/mypost");
-    } else {
-      setError(result.error);
-    }
-  };
-
-  return (
-    <div className="dark:text-cyan-500 mt-5">
-      <form className="max-w-3xl mx-auto flex flex-col gap-3">
-        <div>
-          <label
-            htmlFor="Title"
-            className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
-          >
-            Title
-          </label>
-          <input
-            type="text"
-            id="Title"
-            className="block w-full p-2 text-gray-900 border border-gray-300 rounded-lg bg-gray-50 text-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="description"
-            className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
-          >
-            Your message
-          </label>
-          <textarea
-            id="description"
-            rows={4}
-            className="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            placeholder="Add yours ..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          ></textarea>
-        </div>
-
-        <div>
-          <label
-            className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
-            htmlFor="file_input"
-          >
-            Upload file -{" "}
-            {thumbnailString && (
-              <Link href={thumbnailString} className="text-blue-400">
-                Already Uploaded file
-              </Link>
-            )}
-          </label>
-          <input
-            className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
-            id="file_input"
-            type="file"
-            hidden
-            accept="image/png, image/jpeg"
-            onChange={handleChange}
-          />
-        </div>
-
-        <div>
-          <label className="inline-flex items-center mb-5 cursor-pointer">
-            <input
-              type="checkbox"
-              // value={visible}
-              checked={visible == "private"}
-              onChange={(e) =>
-                setVisible(e.target.checked ? "private" : "public")
-              }
-              className="sr-only peer"
-            />
-            <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:w-5 after:h-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            <span className="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300">
-              Private
-            </span>
-          </label>
-        </div>
-        {error && <p className="text-red-600">{error}</p>}
-        <label
-          htmlFor="Content"
-          className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
-        >
-          Content
-        </label>
-        <div>
-          <JoditEdit setData={setData} data={data} />
-        </div>
-        <button
-          type="button"
-          onClick={submitHandler}
-          className="block text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-        >
-          {loading ? (
-            <PiSpinnerGapThin className="inline text-center" />
-          ) : (
-            "Post"
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={deleteHandler}
-          className="block mt-3 text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-        >
-          {loading ? (
-            <PiSpinnerGapThin className="inline text-center" />
-          ) : (
-            "Delete"
-          )}
-        </button>
-      </form>
-    </div>
-  );
-};
-
-export default EditPost;
+  return <EditorShell mode="edit" post={post} />;
+}

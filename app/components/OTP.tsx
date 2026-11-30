@@ -1,126 +1,157 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import React, { MouseEvent, useState } from "react";
-import { PiSpinnerGapThin } from "react-icons/pi";
+import { KeyRound, RefreshCw } from "lucide-react";
 import { clearOtpCookie, navToPassword } from "../signup/actions";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { Field, FieldError, Hint, Label } from "./ui/Field";
+import { useToast } from "./ui/Toast";
 
 interface Props {
   useEmail: string | undefined;
   type: string | undefined;
 }
 
+const RESEND_COOLDOWN = 60;
+
 const OTP = ({ useEmail, type }: Props) => {
-  const [error, setError] = useState<string | boolean>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [otp, setOtp] = useState<string>("");
-
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
   const router = useRouter();
+  const toast = useToast();
 
-  const submitHandler = async (e: MouseEvent<HTMLButtonElement>) => {
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const submitHandler = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (otp.length < 9) {
-      return setError("Enter Valid Otp");
+    const code = otp.trim();
+    if (code.length < 9) {
+      setError("Enter the full code from your email.");
+      document.getElementById("otp-code")?.focus();
+      return;
     }
+    setError("");
     setLoading(true);
-    const res = await fetch("api/user/otp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-OTP-user-header": useEmail ? useEmail : "",
-      },
-      body: JSON.stringify({ otp, type }),
-    });
+    try {
+      const res = await fetch("/api/user/otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-OTP-user-header": useEmail ? useEmail : "",
+        },
+        body: JSON.stringify({ otp: code, type }),
+      });
+      const result = await res.json().catch(() => ({}));
 
-    const result = await res.json();
-
-    setLoading(false);
-
-    if (res.status == 200) {
-      await clearOtpCookie();
-      return router.push("/home");
-    } else if (res.status == 404) {
-      await clearOtpCookie();
-      return router.push("/signin");
-    } else if (res.status == 201) {
-      await clearOtpCookie();
-      return navToPassword(result.user.email);
-    } else {
-      setError(result.error);
+      if (res.status == 200) {
+        await clearOtpCookie();
+        toast.success("Email verified", "You're all set.");
+        router.push("/home");
+        router.refresh();
+        return;
+      } else if (res.status == 404) {
+        await clearOtpCookie();
+        toast.error("This verification link expired", "Please sign in again.");
+        return router.push("/signin");
+      } else if (res.status == 201) {
+        await clearOtpCookie();
+        return navToPassword(result.user.email);
+      } else {
+        setError(result.error || "That code didn't work.");
+        document.getElementById("otp-code")?.focus();
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    console.log("res", res);
-
-    console.log(result);
   };
 
-  const resendOtp = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-
-    setLoading(true);
-
-    const res = await fetch("api/user/otp", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-OTP-user-header": useEmail ? useEmail : "",
-      },
-    }).finally(() => {
-      setLoading(false);
-    });
-
-    const result = await res.json();
-
-    if (res.status == 200) {
-      return;
-    } else if (res.status == 404) {
-      return router.push("/signin");
-    } else {
-      setError(result.error);
+  const resendOtp = async () => {
+    if (cooldown > 0 || resending) return;
+    setResending(true);
+    setError("");
+    try {
+      const res = await fetch("/api/user/otp", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "X-OTP-user-header": useEmail ? useEmail : "",
+        },
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.status == 200) {
+        toast.success("New code sent", "Check your inbox. It expires in a minute.");
+        setCooldown(RESEND_COOLDOWN);
+        return;
+      } else if (res.status == 404) {
+        return router.push("/signin");
+      } else {
+        setError(result.error || "Could not resend the code.");
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setResending(false);
     }
-    console.log("res", res);
-
-    console.log(result);
   };
 
   return (
-    <div>
-      <div className="mb-6">
-        <input
-          type="text"
-          className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-          placeholder="ex:jbdsc#235%)925552"
-          required
+    <form onSubmit={submitHandler} noValidate className="space-y-4">
+      <Field>
+        <Label htmlFor="otp-code">Verification code</Label>
+        <Input
+          id="otp-code"
+          name="otp"
           value={otp}
-          onChange={(e) => setOtp(e.target.value)}
+          onChange={(e) => setOtp(e.target.value.replace(/\s/g, ""))}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            if (text) {
+              e.preventDefault();
+              setOtp(text.trim());
+            }
+          }}
+          placeholder="Paste the 10-character code"
+          autoComplete="one-time-code"
+          inputMode="text"
+          spellCheck={false}
+          autoFocus
+          leftIcon={<KeyRound aria-hidden />}
+          className="font-mono tracking-[0.2em]"
+          aria-invalid={!!error}
+          aria-describedby={error ? "otp-code-error" : "otp-code-hint"}
         />
-        {error && <h6 className="text-sm text-red-600">{error}</h6>}
+        <Hint className={error ? "sr-only" : undefined}>
+          Sent to <span className="font-medium text-fg">{useEmail}</span>. Codes are case-sensitive and valid for one minute.
+        </Hint>
+        <FieldError id="otp-code-error">{error}</FieldError>
+      </Field>
+      <Button type="submit" className="w-full" size="lg" loading={loading} disabled={otp.trim().length < 8}>
+        Verify
+      </Button>
+      <div className="text-center text-sm text-fg-muted">
+        Didn&apos;t get it?{" "}
+        <button
+          type="button"
+          onClick={resendOtp}
+          disabled={cooldown > 0 || resending}
+          className="inline-flex items-center gap-1 font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:text-fg-subtle disabled:no-underline"
+          aria-live="polite"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} aria-hidden />
+          {cooldown > 0 ? `Resend in ${cooldown}s` : resending ? "Sending…" : "Resend code"}
+        </button>
       </div>
-      <button
-        type="button"
-        className={`block text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700 ${
-          otp.length < 8 ? "cursor-not-allowed" : ""
-        }`}
-        onClick={submitHandler}
-        disabled={otp.length < 8}
-      >
-        {loading ? (
-          <PiSpinnerGapThin className="inline text-center" />
-        ) : (
-          "Enter"
-        )}
-      </button>
-      <button
-        type="button"
-        className="block text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-        onClick={resendOtp}
-      >
-        {loading ? (
-          <PiSpinnerGapThin className="inline text-center" />
-        ) : (
-          "Re-send"
-        )}
-      </button>
-    </div>
+    </form>
   );
 };
 

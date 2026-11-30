@@ -1,34 +1,22 @@
-import Link from "next/link";
-import React from "react";
+import { ErrorView } from "@/app/components/layout/ErrorView";
+import { Button } from "@/app/components/ui/Button";
 
-// it should visible only if header has a value of error : true
+export const metadata = { title: "Access denied" };
 
-const page = () => {
+export default function AccessDeniedPage() {
   return (
-    <section className="bg-white dark:bg-gray-900">
-      <div className="py-8 px-4 mx-auto max-w-screen-xl lg:py-16 lg:px-6">
-        <div className="mx-auto max-w-screen-sm text-center">
-          <h1 className="mb-4 text-7xl tracking-tight font-extrabold lg:text-9xl text-primary-600 dark:text-cyan-500">
-            401
-          </h1>
-          <p className="mb-4 text-3xl tracking-tight font-bold text-gray-900 md:text-4xl dark:text-white">
-            UNAUTHORIZED
-          </p>
-          <p className="mb-4 text-lg font-light text-gray-500 dark:text-gray-400">
-            Access to this content is restricted and requires proper
-            authorization.
-          </p>
-          <Link
-            href={"/home"}
-            // type="button"
-            className="inline-flex text-center text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-          >
-            homePage
-          </Link>
-        </div>
-      </div>
-    </section>
+    <ErrorView
+      code="403"
+      title="You don't have access to that"
+      description="This area is restricted. If you think you should be able to see it, sign in with a different account."
+      actions={
+        <>
+          <Button href="/signin">Sign in</Button>
+          <Button href="/home" variant="ghost">
+            Go to stories
+          </Button>
+        </>
+      }
+    />
   );
-};
-
-export default page;
+}

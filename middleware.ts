@@ -1,106 +1,72 @@
 import { NextRequest, NextResponse } from "next/server";
-import { decrypt } from "./libs/session";
 
-// Middleware function
+/** Pages that require a signed-in user. */
+const PROTECTED_PAGES = ["/profile", "/post", "/mypost", "/dashboard", "/library", "/settings"];
+const PROTECTED_PAGE_PATTERNS = [/^\/home\/[^/]+\/edit\/?$/];
+
+/** API prefixes that require a signed-in user. */
+const PROTECTED_API = ["/api/profile", "/api/post", "/api/notifications", "/api/upload", "/api/user/preferences"];
+
+/** API paths under a protected prefix that are intentionally public. */
+const PUBLIC_API_EXCEPTIONS = [/^\/api\/post\/[^/]+\/view$/];
+
+/** Signed-in users are bounced away from these. */
+const AUTH_PAGES = ["/signin", "/signup", "/password"];
+
+function startsWithAny(pathname: string, prefixes: string[]) {
+  return prefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
+
 export async function middleware(request: NextRequest) {
-  const url = request.nextUrl;
-  const pathname = url.pathname;
+  const { pathname } = request.nextUrl;
+  const session = request.cookies.get("session")?.value;
 
   try {
-    // **1️⃣ Register Error Handling**
-    if (
-      pathname.startsWith("/signin") ||
-      pathname.startsWith("/signup") ||
-      pathname.startsWith("/password")
-    ) {
-      const session = await request.cookies.get("session"); // Check if session exists
-
-      if (session?.value) {
-        return NextResponse.redirect(new URL("/home", request.url));
-      }
-      // try {
-      //   // Simulate instrumentation logic (error handling)
-      //   throw new Error("Instrumentation error occurred");
-      // } catch (error) {
-      //   console.error("Middleware caught instrumentation error:", error);
-      //   return NextResponse.redirect(new URL("/error/server", request.url));
-      // }
-    }
-
-    // **2️⃣ Session Handling (Protect User Routes)**
-    if (
-      // pathname.startsWith("/home") ||
-      pathname.startsWith("/profile") ||
-      pathname.startsWith("/post")
-    ) {
-      const session = await request.cookies.get("session"); // Check if session exists
-
-      if (!session?.value) {
-        return NextResponse.redirect(new URL("/signin", request.url));
-      }
-    }
-
-    if (
-      // pathname.startsWith("/home") ||
-      pathname.startsWith("/api/profile") ||
-      pathname.startsWith("/api/post")
-    ) {
-      const session = await request.cookies.get("session"); // Check if session exists
-      // const session = request.cookies.has("session"); // return boolean
-
-      if (!session?.value) {
-        return NextResponse.redirect(new URL("/signin", request.url));
-      }
-
-      const requestHeaders = new Headers(request.headers);
-      // requestHeaders.set("x-auth-user-middleware", session.value);
-
-      // return NextResponse.next();
-
-      // You can also set request headers in NextResponse.next
-      const response = NextResponse.next({
-        request: {
-          // New request headers
-          headers: requestHeaders,
-        },
-      });
-
-      // Set a new response header `x-hello-from-middleware2`
-      response.headers.set("x-auth-user-middleware", session?.value);
-      return response;
-    }
-
-    // **3️⃣ Admin Access Control**
-    if (pathname.startsWith("/admin")) {
-      const adminSession = await request.cookies.get("session"); // Example check
-
-      if (!adminSession || !adminSession.value) {
-        return NextResponse.redirect(new URL("/error/other", request.url));
-      }
-
+    // 1. Auth pages: already signed in → home
+    if (startsWithAny(pathname, AUTH_PAGES)) {
+      if (session) return NextResponse.redirect(new URL("/home", request.url));
       return NextResponse.next();
     }
 
-    // Allow request to proceed
+    // 2. Protected API routes: respond with JSON 401 instead of an HTML redirect
+    if (startsWithAny(pathname, PROTECTED_API) && !PUBLIC_API_EXCEPTIONS.some((rx) => rx.test(pathname))) {
+      if (!session) {
+        return NextResponse.json({ error: "Not authorized" }, { status: 401 });
+      }
+      const requestHeaders = new Headers(request.headers);
+      const response = NextResponse.next({ request: { headers: requestHeaders } });
+      response.headers.set("x-auth-user-middleware", session);
+      return response;
+    }
+
+    // 3. Protected pages → sign in, remembering where the user wanted to go
+    if (startsWithAny(pathname, PROTECTED_PAGES) || PROTECTED_PAGE_PATTERNS.some((rx) => rx.test(pathname))) {
+      if (!session) {
+        const url = new URL("/signin", request.url);
+        url.searchParams.set("next", pathname);
+        return NextResponse.redirect(url);
+      }
+      return NextResponse.next();
+    }
+
+    // 4. Admin area (role is verified server-side in the admin layout)
+    if (pathname.startsWith("/admin")) {
+      if (!session) return NextResponse.redirect(new URL("/error/other", request.url));
+      return NextResponse.next();
+    }
+
     return NextResponse.next();
   } catch (error) {
     console.error("Middleware error:", error);
-    return NextResponse.redirect(new URL("/error", request.url));
+    return NextResponse.redirect(new URL("/error/server", request.url));
   }
 }
 
-// **Configure Matching Routes**
 export const config = {
   matcher: [
-    "/post", // Match all under /post (session check)
-    // "/post/:path*", // Match all under /post (session check)
-    "/profile", // Match all under /profile (session check)
-    "/:path*", // Match all under /instrumentation
-    "/admin/:path*", // Match all under /admin (admin check)
-
-    // with session navigate
-    "/password", // Match all under /post (session check)
-    "/signup", // Match all under /post (session check)
-    "/signin", // Match all under /post (session check)
+    /*
+     * Match everything except static files and Next internals.
+     */
+    "/((?!_next/static|_next/image|favicon|images|landing|profile/nopro|about/|editor/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|txt|xml)$).*)",
   ],
 };

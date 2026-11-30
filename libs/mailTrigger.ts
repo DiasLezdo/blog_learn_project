@@ -10,7 +10,9 @@ const transporter = nodemailer.createTransport({
   service: "gmail",
   host: SMTP_SERVER_HOST,
   port: 587,
-  secure: true,
+  // Port 587 uses STARTTLS; `secure: true` is only for implicit TLS on 465.
+  secure: false,
+  requireTLS: true,
   auth: {
     user: SMTP_SERVER_USERNAME,
     pass: SMTP_SERVER_PASSWORD,

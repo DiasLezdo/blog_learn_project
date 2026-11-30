@@ -1,87 +1,63 @@
-"use client";
 import Image from "next/image";
-import Link from "next/link";
-import { MdArrowForwardIos } from "react-icons/md";
+import { BarChart3, BookOpenText, PenTool, Sparkles } from "lucide-react";
 
-export const FeaturesData: {
-  imgSrc: string;
-  heading: string;
-  subheading: string;
-}[] = [
+const features = [
   {
-    imgSrc: "/landing/athletes-carrying-different-sport-icons.png",
-    heading: "Sports",
-    subheading: "Team won the match after overtime",
+    icon: PenTool,
+    title: "An editor that gets out of the way",
+    body: "Slash commands, a floating toolbar, code blocks with highlighting, tables, callouts and embeds. Autosave keeps every word safe.",
   },
   {
-    imgSrc:
-      "/landing/ai-content-creation-generated-art-music-creative-writing-flowchart-isometric-vector-illustration.png",
-    heading: "Tech",
-    subheading: "Technology shapes the future with innovation",
+    icon: BookOpenText,
+    title: "Reading that feels like a book",
+    body: "Measured line lengths, serif type, a progress bar and a table of contents. Readers can pick their own font size and theme.",
   },
   {
-    imgSrc:
-      "/landing/political-scientist-concept-studying-political-ideas-institutions.png",
-    heading: "Politican",
-    subheading: "The politician promised change for everyone",
+    icon: BarChart3,
+    title: "Know how your work lands",
+    body: "Views, reads, likes and comments in one dashboard, per story and over time. Moderate comments without leaving the page.",
   },
   {
-    imgSrc: "/landing/quills-old-books-paper-vector-illustrations-set.png",
-    heading: "History",
-    subheading: "History teaches valuable lessons for humanity",
+    icon: Sparkles,
+    title: "Found by the right people",
+    body: "Tags, categories and a trending feed surface good writing. Followers get your new stories first.",
   },
 ];
 
-const Features = () => {
+export function Features() {
   return (
-    <section className="mt-10">
-      <div
-        className="container mx-auto lg:max-w-screen-xl md:max-w-screen-md"
-        id="about-section"
-      >
-        <div className="text-center mb-14">
-          <p className="text-primary text-lg font-normal mb-3 tracking-widest uppercase">
-            Explore
-          </p>
-          <h2 className="text-3xl lg:text-5xl font-semibold text-black dark:text-white lg:max-w-60% mx-auto">
-            Get a many of interesting Topics
-          </h2>
+    <section aria-labelledby="features-heading" className="container-page py-20 sm:py-24">
+      <div className="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="order-2 lg:order-1">
+          <Image
+            src="/landing/creative-writing-storytelling-education-concept-learning-subject-book-review-summary.png"
+            alt="Illustration of a writer at a desk surrounded by books and ideas"
+            width={640}
+            height={520}
+            sizes="(max-width: 1024px) 90vw, 40vw"
+            className="mx-auto w-full max-w-md rounded-2xl lg:max-w-none"
+          />
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-y-20 gap-x-5 mt-40">
-          {FeaturesData.map((items, i) => (
-            <div
-              className="p-8 relative rounded-3xl bg-gradient-to-b from-black/5 to-white dark:from-white/5 dark:to-black"
-              key={i}
-            >
-              <div className="work-img-bg rounded-full flex justify-center absolute -top-[50%] sm:top-[-40%] md:top-[-55%] lg:top-[-45%] left-[0%]">
-                <Image
-                  src={items.imgSrc}
-                  alt={items.imgSrc}
-                  width={510}
-                  height={10}
-                />
-              </div>
-              <h3 className="text-2xl text-black dark:text-white font-semibold text-center mt-16">
-                {items.heading}
-              </h3>
-              <p className="text-lg font-normal text-black/50 dark:text-white/50 text-center mt-2">
-                {items.subheading}
-              </p>
-              <div className="flex items-center justify-center ">
-                <Link
-                  href="/home"
-                  className="text-center text-lg group duration-300 ease-in-out font-small text-primary mt-2 overflow-hidden flex items-center relative after:absolute after:w-full after:h-px after:bg-primary after:bottom-0 after:right-0 after:translate-x-full hover:after:translate-x-0"
-                >
-                  Learn More
-                  <MdArrowForwardIos size={15} />
-                </Link>
-              </div>
-            </div>
-          ))}
+        <div className="order-1 lg:order-2">
+          <p className="text-sm font-medium uppercase tracking-wider text-accent">Why Belogoo</p>
+          <h2 id="features-heading" className="mt-2 text-3xl font-semibold sm:text-4xl">
+            Built for writers. Loved by readers.
+          </h2>
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2">
+            {features.map((f) => (
+              <li key={f.title} className="surface-card p-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                  <f.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <h3 className="mt-4 font-sans text-base font-semibold tracking-normal">{f.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">{f.body}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
   );
-};
+}
 
 export default Features;

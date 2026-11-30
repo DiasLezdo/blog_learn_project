@@ -1,31 +1,25 @@
 import Link from "next/link";
-import React from "react";
+import type { Metadata } from "next";
 import SignInCom from "../components/SignInCom";
+import { AuthShell } from "../components/auth/AuthShell";
 
-const page = () => {
+export const metadata: Metadata = { title: "Sign in" };
+
+export default function SignInPage() {
   return (
-    <div className="p-5 border rounded text-gray-500 max-w-lg mx-auto flex flex-col gap-3 mt-10">
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to keep reading, writing and following the people you like."
+      footer={
+        <>
+          New to Belogoo?{" "}
+          <Link href="/signup" className="font-medium text-accent hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
       <SignInCom />
-      <p className="text-sm font-light text-gray-500 dark:text-gray-400">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/signup"
-          className="font-medium text-primary-600 hover:underline dark:text-primary-500"
-        >
-          Signup here
-        </Link>
-      </p>
-      <p className="text-sm font-light text-gray-500 dark:text-gray-400">
-        Don&apos;t remember your{" "}
-        <Link
-          href="/password/email"
-          className="font-medium text-primary-600 hover:underline dark:text-primary-500"
-        >
-          password?
-        </Link>
-      </p>
-    </div>
+    </AuthShell>
   );
-};
-
-export default page;
+}

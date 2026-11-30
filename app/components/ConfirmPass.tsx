@@ -1,128 +1,100 @@
 "use client";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import React, { MouseEvent, useState } from "react";
-import { PiSpinnerGapThin } from "react-icons/pi";
 import { clearPasswordCookie } from "../signup/actions";
+import { Button } from "./ui/Button";
+import { Field, FieldError, Label } from "./ui/Field";
+import { useToast } from "./ui/Toast";
+import { PasswordField, PasswordStrength } from "./auth/PasswordField";
 
 interface Props {
   value: string | undefined;
 }
 
 const ConfirmPass = ({ value }: Props) => {
-  const [error, setError] = useState<string | boolean>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [pass, setPass] = useState<{
-    password: string;
-    confirmPassword: string;
-  }>({
-    password: "",
-    confirmPassword: "",
-  });
-
+  const [pass, setPass] = useState({ password: "", confirmPassword: "" });
+  const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string; form?: string }>({});
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const toast = useToast();
 
-  const submitHandler = async (e: MouseEvent<HTMLButtonElement>) => {
+  const submitHandler = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (pass.password.length < 6) {
-      return setError("Password should more than 6 char");
-    }
-
-    if (pass.confirmPassword.length < 6) {
-      return setError("Password should more than 7 char");
-    }
-
-    if (pass.confirmPassword !== pass.password) {
-      return setError("Password missmatch");
-    }
+    const next: typeof errors = {};
+    if (pass.password.length < 6) next.password = "Password must be at least 6 characters.";
+    if (pass.confirmPassword.length < 6) next.confirmPassword = "Please confirm your password.";
+    else if (pass.confirmPassword !== pass.password) next.confirmPassword = "Passwords don't match.";
+    setErrors(next);
+    if (next.password) return document.getElementById("confirm-password")?.focus();
+    if (next.confirmPassword) return document.getElementById("confirm-password2")?.focus();
 
     setLoading(true);
-    setError("");
+    try {
+      const res = await fetch("/api/user/forget/confirm", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Password-user-header": value ? value : "",
+        },
+        body: JSON.stringify({ password: pass.confirmPassword }),
+      });
+      const result = await res.json().catch(() => ({}));
 
-    const res = await fetch("/api/user/forget/confirm", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Password-user-header": value ? value : "",
-      },
-      body: JSON.stringify({ password: pass.confirmPassword }),
-    });
-
-    const result = await res.json();
-
-    setLoading(false);
-
-    if (res.status == 200) {
-      clearPasswordCookie()
-      return router.push("/signin");
-    } else if (res.status == 404) {
-      clearPasswordCookie()
-      return router.push("/signup");
-    } else {
-      setError(result.error);
+      if (res.status == 200) {
+        clearPasswordCookie();
+        toast.success("Password updated", "Sign in with your new password.");
+        return router.push("/signin");
+      } else if (res.status == 404) {
+        clearPasswordCookie();
+        toast.error("Reset link expired", "Please start again.");
+        return router.push("/signup");
+      } else {
+        setErrors({ form: result.error || "Could not update your password." });
+      }
+    } catch {
+      setErrors({ form: "Network error. Please try again." });
+    } finally {
+      setLoading(false);
     }
   };
+
   return (
-    <div>
-      <form>
-        <div>
-          <label
-            htmlFor="small-input"
-            className="block text-left mb-2 text-sm font-medium text-gray-900 dark:text-white"
-          >
-            New Password
-          </label>
-          <input
-            type="password"
-            id="small-input"
-            className="block w-full p-2 text-gray-900 border border-gray-300 rounded-lg bg-gray-50 text-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            value={pass.password}
-            onChange={(e) =>
-              setPass((prev) => {
-                return {
-                  ...prev,
-                  password: e.target.value,
-                };
-              })
-            }
-          />
+    <form onSubmit={submitHandler} noValidate className="space-y-4">
+      {errors.form && (
+        <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger animate-slide-down">
+          {errors.form}
         </div>
-        <div className="mt-2">
-          <label
-            htmlFor="small-input"
-            className="block text-left mb-2 text-sm font-medium text-gray-900 dark:text-white"
-          >
-            Confirm New Password
-          </label>
-          <input
-            type="password"
-            id="small-input"
-            className="block w-full p-2 text-gray-900 border border-gray-300 rounded-lg bg-gray-50 text-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            value={pass.confirmPassword}
-            onChange={(e) =>
-              setPass((prev) => {
-                return {
-                  ...prev,
-                  confirmPassword: e.target.value,
-                };
-              })
-            }
-          />
-          {error && <h6 className="text-sm text-red-600">{error}</h6>}
-        </div>
-        <button
-          type="submit"
-          className="block mt-2 text-white bg-gray-800 hover:bg-gray-900 text-center focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mb-2 dark:bg-cyan-500 dark:hover:bg-cyan-700 dark:focus:ring-gray-700 dark:border-gray-700"
-          onClick={submitHandler}
-        >
-          {loading ? (
-            <PiSpinnerGapThin className="inline text-center" />
-          ) : (
-            "Enter"
-          )}
-        </button>
-      </form>
-    </div>
+      )}
+      <Field>
+        <Label htmlFor="confirm-password">New password</Label>
+        <PasswordField
+          id="confirm-password"
+          autoComplete="new-password"
+          value={pass.password}
+          onChange={(e) => setPass((p) => ({ ...p, password: e.target.value }))}
+          autoFocus
+          aria-invalid={!!errors.password}
+          aria-describedby={errors.password ? "confirm-password-error" : undefined}
+        />
+        <PasswordStrength value={pass.password} />
+        <FieldError id="confirm-password-error">{errors.password}</FieldError>
+      </Field>
+      <Field>
+        <Label htmlFor="confirm-password2">Confirm new password</Label>
+        <PasswordField
+          id="confirm-password2"
+          autoComplete="new-password"
+          value={pass.confirmPassword}
+          onChange={(e) => setPass((p) => ({ ...p, confirmPassword: e.target.value }))}
+          aria-invalid={!!errors.confirmPassword}
+          aria-describedby={errors.confirmPassword ? "confirm-password2-error" : undefined}
+        />
+        <FieldError id="confirm-password2-error">{errors.confirmPassword}</FieldError>
+      </Field>
+      <Button type="submit" className="w-full" size="lg" loading={loading}>
+        Update password
+      </Button>
+    </form>
   );
 };
 

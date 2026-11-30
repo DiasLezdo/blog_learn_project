@@ -1,14 +1,21 @@
-import mongoose, { Schema, Document } from "mongoose";
+import mongoose, { Schema, Document, Types } from "mongoose";
 import bcrypt from "bcrypt";
 
-// Define the structure of social links
 interface SocialLinks {
   facebook?: string;
   twitter?: string;
   linkedin?: string;
+  website?: string;
+  github?: string;
 }
 
-// Define the User interface extending Document from mongoose
+export interface INotificationPrefs {
+  comments: boolean;
+  follows: boolean;
+  likes: boolean;
+  email: boolean;
+}
+
 export interface IUser extends Document {
   firstName: string;
   lastName: string;
@@ -18,13 +25,17 @@ export interface IUser extends Document {
   avatar?: string;
   bio?: string;
   profession?: string;
+  username?: string;
   socialLinks?: SocialLinks;
-  verify: Boolean;
-  // Method to compare password
+  verify: boolean;
+  followers: Types.ObjectId[];
+  following: Types.ObjectId[];
+  bookmarks: Types.ObjectId[];
+  readingHistory: { post: Types.ObjectId; readAt: Date }[];
+  notificationPrefs: INotificationPrefs;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
-// Create the User schema
 const UserSchema: Schema<IUser> = new Schema(
   {
     firstName: {
@@ -64,6 +75,13 @@ const UserSchema: Schema<IUser> = new Schema(
       type: String,
       default: "Content Writter",
     },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      index: true,
+    },
     role: {
       type: Number,
       default: 0,
@@ -73,57 +91,51 @@ const UserSchema: Schema<IUser> = new Schema(
       default: false,
     },
     socialLinks: {
-      facebook: {
-        type: String,
-        default: "",
+      facebook: { type: String, default: "" },
+      twitter: { type: String, default: "" },
+      linkedin: { type: String, default: "" },
+      website: { type: String, default: "" },
+      github: { type: String, default: "" },
+    },
+    followers: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    following: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    bookmarks: [{ type: Schema.Types.ObjectId, ref: "Post" }],
+    readingHistory: [
+      {
+        post: { type: Schema.Types.ObjectId, ref: "Post" },
+        readAt: { type: Date, default: Date.now },
       },
-      twitter: {
-        type: String,
-        default: "",
-      },
-      linkedin: {
-        type: String,
-        default: "",
-      },
+    ],
+    notificationPrefs: {
+      comments: { type: Boolean, default: true },
+      follows: { type: Boolean, default: true },
+      likes: { type: Boolean, default: true },
+      email: { type: Boolean, default: false },
     },
   },
   { timestamps: true }
 );
 
-// Pre-save middleware to hash password before saving
 UserSchema.pre<IUser>("save", async function (next) {
   const user = this;
-
-  // Only hash the password if it has been modified (or is new)
   if (!user.isModified("password")) {
     return next();
   }
-
   try {
-    // Generate a salt
-    const saltRounds = 12; // You can adjust the number of salt rounds as needed
-    const salt = await bcrypt.genSalt(saltRounds);
-
-    // Hash the password using the generated salt
-    const hashedPassword = await bcrypt.hash(user.password, salt);
-
-    // Replace the plain text password with the hashed one
-    user.password = hashedPassword;
-
+    const salt = await bcrypt.genSalt(12);
+    user.password = await bcrypt.hash(user.password, salt);
     next();
   } catch (error) {
     next(error as any);
   }
 });
 
-// Method to compare candidate password with stored hashed password
 UserSchema.methods.comparePassword = async function (
   candidatePassword: string
 ): Promise<boolean> {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-// Check if the model is already registered in mongoose
 const User = mongoose.models.User || mongoose.model<IUser>("User", UserSchema);
 
 export default User;
