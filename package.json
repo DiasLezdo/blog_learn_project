@@ -34,7 +34,7 @@
     "@tiptap/react": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
     "@tiptap/suggestion": "^3.35.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "cloudinary": "^2.5.1",
     "clsx": "^2.1.1",
     "isomorphic-dompurify": "^4.9.0",
@@ -42,8 +42,8 @@
     "lowlight": "^3.3.0",
     "lucide-react": "^1.80.0",
     "mongoose": "^8.9.5",
-    "next": "15.1.5",
-    "nodemailer": "^6.10.0",
+    "next": "^15.5.29",
+    "nodemailer": "^10.6.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-easy-crop": "^6.2.5",
@@ -53,20 +53,20 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@types/bcrypt": "^5.0.2",
+    "@types/bcrypt": "^6.0.0",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^20",
-    "@types/nodemailer": "^6.4.17",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.1.5",
+    "eslint-config-next": "^15.5.29",
     "postcss": "^8",
     "tailwindcss": "^3.4.17",
     "typescript": "^5"
   },
   "allowScripts": {
-    "bcrypt@5.1.1": true,
-    "sharp@0.33.5": true
+    "sharp@0.33.5": true,
+    "bcrypt@6.0.0": true
   }
 }

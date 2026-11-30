@@ -37,6 +37,7 @@ export default async function LandingPage() {
     storyCount = total;
     for (const row of byCategory) if (row._id) counts[String(row._id)] = row.count;
   } catch (err) {
+    if ((err as { digest?: string })?.digest === "DYNAMIC_SERVER_USAGE") throw err;
     console.error("Landing page data failed", err);
   }
 
