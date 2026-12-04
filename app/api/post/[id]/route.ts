@@ -3,7 +3,7 @@ import dbConnect from "@/libs/dbConn";
 import { getSessionUserFromRequest } from "@/libs/auth";
 import { uploadImage } from "@/libs/cloudinary";
 import { applyPostFields, readPostFields, validatePublishable } from "@/libs/posts";
-import { isValidObjectId } from "@/libs/utils";
+import { errorMessage, isValidObjectId } from "@/libs/utils";
 import Post from "@/models/post";
 
 const MAX_VERSIONS = 15;
@@ -77,7 +77,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         const uploaded = await uploadImage(file, "next-beloogo");
         post.thumbnail = uploaded.secure_url;
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Thumbnail Not Uploaded";
+        const message = errorMessage(err, "Thumbnail Not Uploaded");
         return NextResponse.json({ error: message }, { status: 401 });
       }
     } else if (typeof thumbnailUrl === "string" && /^https:\/\//.test(thumbnailUrl)) {

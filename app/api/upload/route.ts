@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserFromRequest } from "@/libs/auth";
 import { uploadImage } from "@/libs/cloudinary";
+import { errorMessage } from "@/libs/utils";
 
 /**
  * POST /api/upload  (multipart: file)
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
     const result = await uploadImage(file, "next-beloogo/content");
     return NextResponse.json({ url: result.secure_url, width: result.width, height: result.height });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Upload failed";
+    const message = errorMessage(error, "Upload failed");
     console.error("upload error", error);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: `Image upload failed: ${message}` }, { status: 400 });
   }
 }

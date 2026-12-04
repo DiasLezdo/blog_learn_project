@@ -1,3 +1,4 @@
+import { errorMessage } from "@/libs/utils";
 import { NextRequest, NextResponse } from "next/server";
 import { HydratedDocument } from "mongoose";
 import dbConnect from "@/libs/dbConn";
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
     await post.save();
     return NextResponse.json({ message: "Post Added", id: String(post._id), status: post.status }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal Server Error.";
+    const message = errorMessage(error, "Internal Server Error.");
     console.error("Create post error:", error);
     return NextResponse.json({ error: message }, { status: 500 });
   }

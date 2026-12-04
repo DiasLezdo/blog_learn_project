@@ -1,3 +1,4 @@
+import { errorMessage } from "@/libs/utils";
 import { decrypt } from "@/libs/session";
 import User from "@/models/user";
 import { NextRequest, NextResponse } from "next/server";
@@ -85,7 +86,7 @@ export async function PUT(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal Server Error.";
+    const message = errorMessage(error, "Internal Server Error.");
     console.error("Avatar upload error:", error);
     return NextResponse.json({ error: message }, { status: 500 });
   }

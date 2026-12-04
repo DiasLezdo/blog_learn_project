@@ -135,6 +135,16 @@ export function extractHeadings(html: string): {
   return { html: out, headings };
 }
 
+/** Message from an Error or an error-like object (e.g. Cloudinary's plain-object errors). */
+export function errorMessage(err: unknown, fallback = "Something went wrong"): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === "object" && "message" in err && typeof (err as any).message === "string") {
+    return (err as any).message;
+  }
+  if (typeof err === "string" && err) return err;
+  return fallback;
+}
+
 export function isValidObjectId(id: string | undefined | null): boolean {
   return !!id && /^[a-f\d]{24}$/i.test(id);
 }
