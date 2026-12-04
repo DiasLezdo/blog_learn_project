@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { LayoutDashboard, FileText, MessageCircle, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { getCurrentUser } from "@/libs/auth";
-import { SectionNav } from "../components/dashboard/DashboardNav";
+import { SectionNav, type NavItem } from "../components/dashboard/DashboardNav";
 import { Button } from "../components/ui/Button";
 import { Avatar } from "../components/ui/Avatar";
 import { fullName } from "@/libs/utils";
@@ -12,10 +12,10 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const items = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/posts", label: "Posts", icon: FileText },
-  { href: "/dashboard/comments", label: "Comments", icon: MessageCircle },
+const items: NavItem[] = [
+  { href: "/dashboard", label: "Overview", icon: "overview", exact: true },
+  { href: "/dashboard/posts", label: "Posts", icon: "posts" },
+  { href: "/dashboard/comments", label: "Comments", icon: "comments" },
 ];
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {

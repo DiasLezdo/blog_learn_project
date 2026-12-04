@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { FileText, LayoutDashboard, MessageSquareText, ShieldCheck, Users } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/libs/auth";
-import { SectionNav } from "../components/dashboard/DashboardNav";
+import { SectionNav, type NavItem } from "../components/dashboard/DashboardNav";
 import { Badge } from "../components/ui/Badge";
 
 export const metadata: Metadata = {
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const items = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/admin/posts", label: "Posts", icon: FileText },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/feedbacks", label: "Feedback", icon: MessageSquareText },
+const items: NavItem[] = [
+  { href: "/admin", label: "Overview", icon: "overview", exact: true },
+  { href: "/admin/posts", label: "Posts", icon: "posts" },
+  { href: "/admin/users", label: "Users", icon: "users" },
+  { href: "/admin/feedbacks", label: "Feedback", icon: "feedback" },
 ];
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Verification builds can target another folder (NEXT_DIST_DIR=.next-verify)
+  // so they never overwrite a running dev server's output in .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
