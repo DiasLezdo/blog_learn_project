@@ -14,8 +14,10 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const STORAGE_KEY = "theme";
-const FONT_KEY = "reader-font-scale";
+import { THEME_STORAGE_KEY as STORAGE_KEY, FONT_SCALE_STORAGE_KEY as FONT_KEY, themeInitScript } from "./themeScript";
+
+// Re-exported for client-side callers; server components import it from ./themeScript.
+export { themeInitScript };
 
 function systemPrefersDark() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -27,9 +29,6 @@ function apply(theme: Theme) {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   return dark ? "dark" : "light";
 }
-
-/** Inline script that runs before paint to avoid a flash of the wrong theme. */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.setAttribute("data-theme",d?"dark":"light");var f=localStorage.getItem("${FONT_KEY}");if(f){r.style.setProperty("--reader-font-scale",f)}}catch(e){}})();`;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("system");

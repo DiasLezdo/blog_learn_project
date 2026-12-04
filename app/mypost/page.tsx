@@ -8,7 +8,8 @@ import { cn } from "@/libs/utils";
 import Post from "@/models/post";
 import "@/models/user";
 import { PostCard, toPostCardData } from "@/app/components/post/PostCard";
-import { Button, buttonClasses } from "@/app/components/ui/Button";
+import { Button } from "@/app/components/ui/Button";
+import { buttonClasses } from "@/app/components/ui/buttonStyles";
 import { EmptyState } from "@/app/components/ui/EmptyState";
 
 export const dynamic = "force-dynamic";

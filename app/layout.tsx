@@ -4,7 +4,8 @@ import "./globals.css";
 import { Navbar } from "./components/layout/Navbar";
 import { Footer } from "./components/layout/Footer";
 import { Chrome } from "./components/layout/Chrome";
-import { ThemeProvider, themeInitScript } from "./components/theme/ThemeProvider";
+import { ThemeProvider } from "./components/theme/ThemeProvider";
+import { themeInitScript } from "./components/theme/themeScript";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 
