@@ -138,6 +138,8 @@ export function PostsTable({ posts, mode = "author", initialStatus = "all" }: { 
       }
     });
   };
+  const ariaSort = (key: SortKey): "ascending" | "descending" | "none" => (sort === key ? (dir === "asc" ? "ascending" : "descending") : "none");
+
 
   const sortBtn = (key: SortKey, label: string) => (
     <button
@@ -150,7 +152,6 @@ export function PostsTable({ posts, mode = "author", initialStatus = "all" }: { 
         }
       }}
       className={cn("inline-flex items-center gap-1 rounded hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", sort === key && "text-fg")}
-      aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : "none"}
     >
       {label}
       <ArrowUpDown className="h-3 w-3" aria-hidden />
@@ -299,7 +300,7 @@ export function PostsTable({ posts, mode = "author", initialStatus = "all" }: { 
                       className="h-4 w-4 cursor-pointer rounded border-edge-strong accent-[rgb(var(--c-accent))]"
                     />
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left font-medium">
+                  <th scope="col" aria-sort={ariaSort("title")} className="px-3 py-2.5 text-left font-medium">
                     {sortBtn("title", "Story")}
                   </th>
                   {mode === "admin" && (
@@ -310,16 +311,16 @@ export function PostsTable({ posts, mode = "author", initialStatus = "all" }: { 
                   <th scope="col" className="px-3 py-2.5 text-left font-medium">
                     Status
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                  <th scope="col" aria-sort={ariaSort("views")} className="px-3 py-2.5 text-right font-medium">
                     {sortBtn("views", "Views")}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                  <th scope="col" aria-sort={ariaSort("likes")} className="px-3 py-2.5 text-right font-medium">
                     {sortBtn("likes", "Likes")}
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-right font-medium">
                     Comments
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left font-medium">
+                  <th scope="col" aria-sort={ariaSort("date")} className="px-3 py-2.5 text-left font-medium">
                     {sortBtn("date", "Date")}
                   </th>
                   <th scope="col" className="w-12 px-3 py-2.5">
