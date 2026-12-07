@@ -5,6 +5,7 @@ import { formatCompact, formatDate, fullName, timeAgo, truncate } from "@/libs/u
 import Post from "@/models/post";
 import User from "@/models/user";
 import FeedBack from "@/models/feedback";
+import { isPopulatedUser, type LeanFeedback, type LeanPost, type LeanUser } from "@/libs/types";
 import { StatCard } from "../components/dashboard/StatCard";
 import { PublishingActivityChart } from "../components/dashboard/charts";
 import { publishingActivity } from "../components/dashboard/data";
@@ -22,10 +23,10 @@ export default async function AdminOverview() {
     Post.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
     Post.aggregate([{ $project: { n: { $size: { $ifNull: ["$comments", []] } } } }, { $group: { _id: null, total: { $sum: "$n" } } }]),
     FeedBack.countDocuments(),
-    Post.find().sort({ createdAt: -1 }).limit(6).select("title status createdAt views createdUser").populate({ path: "createdUser", select: "firstName lastName" }).lean<any[]>(),
-    User.find().sort({ createdAt: -1 }).limit(6).select("firstName lastName email avatar role verify createdAt").lean<any[]>(),
-    FeedBack.find().sort({ createdAt: -1 }).limit(4).lean<any[]>(),
-    Post.find().select("createdAt publishedAt").lean<any[]>(),
+    Post.find().sort({ createdAt: -1 }).limit(6).select("title status createdAt views createdUser").populate({ path: "createdUser", select: "firstName lastName" }).lean<LeanPost[]>(),
+    User.find().sort({ createdAt: -1 }).limit(6).select("firstName lastName email avatar role verify createdAt").lean<LeanUser[]>(),
+    FeedBack.find().sort({ createdAt: -1 }).limit(4).lean<LeanFeedback[]>(),
+    Post.find().select("createdAt publishedAt").lean<LeanPost[]>(),
   ]);
 
   const status: Record<string, number> = {};
@@ -85,7 +86,7 @@ export default async function AdminOverview() {
                       {p.title}
                     </Link>
                     <p className="text-xs text-fg-muted">
-                      {p.createdUser ? fullName(p.createdUser.firstName, p.createdUser.lastName) : "Unknown"} · {timeAgo(p.createdAt)} · {formatCompact(p.views ?? 0)} views
+                      {isPopulatedUser(p.createdUser) ? fullName(p.createdUser.firstName, p.createdUser.lastName) : "Unknown"} · {timeAgo(p.createdAt)} · {formatCompact(p.views ?? 0)} views
                     </p>
                   </div>
                   <Badge tone={p.status === "draft" ? "warning" : p.status === "scheduled" ? "info" : "success"} dot>

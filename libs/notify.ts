@@ -1,5 +1,6 @@
 import Notification, { NotificationType } from "@/models/notification";
 import User from "@/models/user";
+import type { LeanUser } from "./types";
 
 /**
  * Create a notification for `recipient` unless they triggered it themselves
@@ -17,7 +18,7 @@ export async function notify(opts: {
     if (String(opts.recipient) === String(opts.actor)) return;
 
     const prefKey = opts.type === "follow" ? "follows" : opts.type === "like" || opts.type === "bookmark" ? "likes" : "comments";
-    const recipient = await User.findById(opts.recipient).select("notificationPrefs").lean<any>();
+    const recipient = await User.findById(opts.recipient).select("notificationPrefs").lean<Pick<LeanUser, "notificationPrefs">>();
     if (!recipient) return;
     const prefs = recipient.notificationPrefs ?? {};
     if (prefs[prefKey] === false) return;

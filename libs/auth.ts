@@ -4,6 +4,8 @@ import { decrypt } from "./session";
 import dbConnect from "./dbConn";
 import User from "@/models/user";
 import { NextRequest } from "next/server";
+import type { Types } from "mongoose";
+import type { LeanUser } from "./types";
 
 export interface SessionUser {
   _id: string;
@@ -66,7 +68,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     .select(
       "firstName lastName email role avatar bio profession username socialLinks followers following bookmarks notificationPrefs"
     )
-    .lean<any>();
+    .lean<LeanUser>();
   if (!user) return null;
   return {
     _id: String(user._id),
@@ -81,8 +83,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     socialLinks: user.socialLinks ?? {},
     followersCount: Array.isArray(user.followers) ? user.followers.length : 0,
     followingCount: Array.isArray(user.following) ? user.following.length : 0,
-    bookmarks: (user.bookmarks ?? []).map((b: any) => String(b)),
-    following: (user.following ?? []).map((b: any) => String(b)),
+    bookmarks: (user.bookmarks ?? []).map((b: Types.ObjectId) => String(b)),
+    following: (user.following ?? []).map((b: Types.ObjectId) => String(b)),
     notificationPrefs: {
       comments: user.notificationPrefs?.comments ?? true,
       follows: user.notificationPrefs?.follows ?? true,

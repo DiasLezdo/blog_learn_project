@@ -4,8 +4,9 @@ import dbConnect from "@/libs/dbConn";
 import { getSessionUserFromRequest } from "@/libs/auth";
 import { notify } from "@/libs/notify";
 import { isValidObjectId } from "@/libs/utils";
-import Post from "@/models/post";
+import Post, { type IComment } from "@/models/post";
 import User from "@/models/user";
+import type { LeanUserRef } from "@/libs/types";
 
 /**
  * POST /api/post/comment  body: { comment, postId, parentId? }
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     let parent: Types.ObjectId | null = null;
     let parentAuthor: string | null = null;
     if (parentId && isValidObjectId(parentId)) {
-      const parentComment = post.comments.find((c: any) => String(c._id) === parentId);
+      const parentComment = post.comments.find((c: IComment) => String(c._id) === parentId);
       if (!parentComment) return NextResponse.json({ error: "Parent comment not found" }, { status: 400 });
       // Keep threads one level deep: replying to a reply attaches to the root
       parent = parentComment.parent ? parentComment.parent : parentComment._id;
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
     }
     notify({ recipient: String(post.createdUser), actor: session._id, type: "comment", post: postId, commentId: String(newComment._id) });
 
-    const author = await User.findById(session._id).select("firstName lastName avatar profession").lean<any>();
+    const author = await User.findById(session._id).select("firstName lastName avatar profession").lean<LeanUserRef>();
 
     return NextResponse.json(
       {
@@ -86,7 +87,7 @@ export async function DELETE(req: NextRequest) {
     const post = await Post.findById(postId).select("createdUser comments");
     if (!post) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
-    const target = post.comments.find((c: any) => String(c._id) === commentId);
+    const target = post.comments.find((c: IComment) => String(c._id) === commentId);
     if (!target) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
 
     const allowed = String(target.user) === session._id || String(post.createdUser) === session._id || session.role === 1;

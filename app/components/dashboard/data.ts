@@ -3,6 +3,7 @@ import dbConnect from "@/libs/dbConn";
 import Post from "@/models/post";
 import User from "@/models/user";
 import "@/models/user";
+import { isPopulatedUser, type LeanPost, type LeanUser } from "@/libs/types";
 
 export interface PostRow {
   _id: string;
@@ -36,9 +37,9 @@ export interface CommentRow {
   user: { _id: string; firstName: string; lastName?: string; avatar?: string } | null;
 }
 
-const iso = (d: any) => (d ? new Date(d).toISOString() : null);
+const iso = (d: Date | string | number | null | undefined) => (d ? new Date(d).toISOString() : null);
 
-export function toPostRow(p: any): PostRow {
+export function toPostRow(p: LeanPost): PostRow {
   const u = p.createdUser;
   return {
     _id: String(p._id),
@@ -60,8 +61,8 @@ export function toPostRow(p: any): PostRow {
     scheduledAt: iso(p.scheduledAt),
     versionsCount: Array.isArray(p.versions) ? p.versions.length : 0,
     author:
-      u && typeof u === "object" && u.firstName
-        ? { _id: String(u._id), firstName: u.firstName, lastName: u.lastName, email: u.email, avatar: u.avatar }
+      isPopulatedUser(u) && u.firstName
+        ? { _id: String(u._id), firstName: u.firstName, lastName: u.lastName, email: (u as LeanUser).email, avatar: u.avatar }
         : null,
   };
 }
@@ -77,7 +78,7 @@ export async function loadPosts(authorId: string | null) {
     .sort({ createdAt: -1 })
     .select(POST_FIELDS)
     .populate({ path: "createdUser", select: "firstName lastName email avatar" })
-    .lean<any[]>();
+    .lean<LeanPost[]>();
 }
 
 export interface Totals {
@@ -92,7 +93,7 @@ export interface Totals {
   bookmarks: number;
 }
 
-export function summarize(posts: any[]): Totals {
+export function summarize(posts: LeanPost[]): Totals {
   return posts.reduce<Totals>(
     (acc, p) => {
       acc.posts += 1;
@@ -117,7 +118,7 @@ export interface ViewsByPostDatum {
   reads: number;
 }
 
-export function viewsByPost(posts: any[], limit = 8): ViewsByPostDatum[] {
+export function viewsByPost(posts: LeanPost[], limit = 8): ViewsByPostDatum[] {
   return [...posts]
     .filter((p) => (p.views ?? 0) > 0 || (p.reads ?? 0) > 0)
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
@@ -135,7 +136,7 @@ export interface MonthDatum {
   posts: number;
 }
 
-export function publishingActivity(posts: any[], months = 12): MonthDatum[] {
+export function publishingActivity(posts: LeanPost[], months = 12): MonthDatum[] {
   const now = new Date();
   const buckets: MonthDatum[] = [];
   const keys: string[] = [];
@@ -145,7 +146,7 @@ export function publishingActivity(posts: any[], months = 12): MonthDatum[] {
     buckets.push({ month: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }), posts: 0 });
   }
   for (const p of posts) {
-    const d = new Date(p.publishedAt ?? p.createdAt);
+    const d = new Date(p.publishedAt ?? p.createdAt ?? 0);
     const idx = keys.indexOf(`${d.getFullYear()}-${d.getMonth()}`);
     if (idx >= 0) buckets[idx].posts += 1;
   }
@@ -157,7 +158,7 @@ export interface DayDatum {
   likes: number;
 }
 
-export function likesOverTime(posts: any[], days = 30): DayDatum[] {
+export function likesOverTime(posts: LeanPost[], days = 30): DayDatum[] {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
   const buckets: DayDatum[] = [];
@@ -183,7 +184,7 @@ export async function loadComments(authorId: string | null, limit = 200): Promis
   const posts = await Post.find(filter)
     .select("title comments")
     .populate({ path: "comments.user", select: "firstName lastName avatar" })
-    .lean<any[]>();
+    .lean<LeanPost[]>();
   const rows: CommentRow[] = [];
   for (const p of posts) {
     for (const c of p.comments ?? []) {
@@ -195,7 +196,7 @@ export async function loadComments(authorId: string | null, limit = 200): Promis
         parent: c.parent ? String(c.parent) : null,
         createdAt: iso(c.createdAt) ?? new Date().toISOString(),
         user:
-          c.user && typeof c.user === "object" && c.user.firstName
+          isPopulatedUser(c.user) && c.user.firstName
             ? { _id: String(c.user._id), firstName: c.user.firstName, lastName: c.user.lastName, avatar: c.user.avatar }
             : null,
       });
@@ -207,6 +208,6 @@ export async function loadComments(authorId: string | null, limit = 200): Promis
 
 export async function followerCount(userId: string): Promise<number> {
   await dbConnect();
-  const u = await User.findById(userId).select("followers").lean<any>();
+  const u = await User.findById(userId).select("followers").lean<Pick<LeanUser, "followers">>();
   return Array.isArray(u?.followers) ? u.followers.length : 0;
 }

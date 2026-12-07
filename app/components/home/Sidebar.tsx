@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/libs/auth";
 import { fullName } from "@/libs/utils";
 import Post from "@/models/post";
 import User from "@/models/user";
+import type { LeanPost, LeanUser } from "@/libs/types";
 import { Tag } from "../ui/Badge";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -31,7 +32,7 @@ async function loadSidebar() {
       .limit(4)
       .select("title thumbnail readingTime createdUser publishedAt")
       .populate({ path: "createdUser", select: "firstName lastName avatar" })
-      .lean<any[]>(),
+      .lean<LeanPost[]>(),
     Post.aggregate([
       { $match: PUBLIC },
       { $group: { _id: "$createdUser", posts: { $sum: 1 }, views: { $sum: "$views" } } },
@@ -43,7 +44,7 @@ async function loadSidebar() {
   const exclude = new Set<string>([me?._id ?? "", ...(me?.following ?? [])]);
   const candidateIds = authorsAgg.map((a) => String(a._id)).filter((id) => !exclude.has(id)).slice(0, 4);
   const users = candidateIds.length
-    ? await User.find({ _id: { $in: candidateIds } }).select("firstName lastName avatar profession followers").lean<any[]>()
+    ? await User.find({ _id: { $in: candidateIds } }).select("firstName lastName avatar profession followers").lean<LeanUser[]>()
     : [];
   const countById = new Map(authorsAgg.map((a) => [String(a._id), a.posts as number]));
   const authors = users

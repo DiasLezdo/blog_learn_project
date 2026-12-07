@@ -20,7 +20,7 @@ export function CardHeader({ className, children }: { className?: string; childr
   return <div className={cn("flex flex-col gap-1 p-5 pb-3", className)}>{children}</div>;
 }
 
-export function CardTitle({ className, children, as: Comp = "h3" }: { className?: string; children: React.ReactNode; as?: any }) {
+export function CardTitle({ className, children, as: Comp = "h3" }: { className?: string; children: React.ReactNode; as?: React.ElementType }) {
   return <Comp className={cn("font-sans text-base font-semibold tracking-normal text-fg", className)}>{children}</Comp>;
 }
 

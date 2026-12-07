@@ -4,6 +4,7 @@ import { getSessionUserFromRequest } from "@/libs/auth";
 import Notification from "@/models/notification";
 import "@/models/user";
 import "@/models/post";
+import { isPopulatedUser, type LeanNotification } from "@/libs/types";
 
 /** GET /api/notifications?limit=20 */
 export async function GET(req: NextRequest) {
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
         .limit(limit)
         .populate({ path: "actor", select: "firstName lastName avatar" })
         .populate({ path: "post", select: "title" })
-        .lean<any[]>(),
+        .lean<LeanNotification[]>(),
       Notification.countDocuments({ user: session._id, read: false }),
     ]);
     return NextResponse.json({
@@ -27,8 +28,8 @@ export async function GET(req: NextRequest) {
         type: n.type,
         read: n.read,
         createdAt: n.createdAt,
-        actor: n.actor ? { _id: String(n.actor._id), firstName: n.actor.firstName, lastName: n.actor.lastName, avatar: n.actor.avatar } : null,
-        post: n.post ? { _id: String(n.post._id), title: n.post.title } : null,
+        actor: isPopulatedUser(n.actor) ? { _id: String(n.actor._id), firstName: n.actor.firstName, lastName: n.actor.lastName, avatar: n.actor.avatar } : null,
+        post: n.post && "title" in n.post ? { _id: String(n.post._id), title: n.post.title } : null,
       })),
       unread,
     });

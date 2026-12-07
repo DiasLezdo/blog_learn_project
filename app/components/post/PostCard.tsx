@@ -4,6 +4,10 @@ import { Clock, Eye, Heart, MessageCircle } from "lucide-react";
 import { cn, formatCompact, formatDate, fullName, truncate } from "@/libs/utils";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
+import { isPopulatedUser, type LeanPost } from "@/libs/types";
+
+/** Lean post, or an already-shaped object (e.g. from the search API). */
+export type PostCardInput = Partial<Omit<LeanPost, "_id">> & { _id: unknown; likesCount?: number; commentsCount?: number };
 
 export interface PostCardAuthor {
   _id: string;
@@ -46,7 +50,7 @@ export interface PostCardProps {
 }
 
 /** Serialize a lean Mongoose post (with populated createdUser) into PostCardData. */
-export function toPostCardData(p: any): PostCardData {
+export function toPostCardData(p: PostCardInput): PostCardData {
   const u = p?.createdUser;
   return {
     _id: String(p._id),
@@ -60,7 +64,7 @@ export function toPostCardData(p: any): PostCardData {
     publishedAt: p.publishedAt ? new Date(p.publishedAt).toISOString() : null,
     createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : undefined,
     author:
-      u && typeof u === "object" && u.firstName
+      isPopulatedUser(u) && u.firstName
         ? { _id: String(u._id), firstName: u.firstName, lastName: u.lastName, avatar: u.avatar }
         : null,
     likesCount: Array.isArray(p.likes) ? p.likes.length : p.likesCount ?? 0,

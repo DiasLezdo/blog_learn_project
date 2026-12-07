@@ -11,6 +11,7 @@ import { highlightCodeBlocks } from "@/libs/highlight";
 import { absoluteUrl, extractHeadings, formatDate, fullName, isValidObjectId, truncate } from "@/libs/utils";
 import Post from "@/models/post";
 import User from "@/models/user";
+import { isPopulatedUser, type LeanComment, type LeanLike, type LeanPost } from "@/libs/types";
 import { Avatar } from "@/app/components/ui/Avatar";
 import { Badge, Tag } from "@/app/components/ui/Badge";
 import { Button } from "@/app/components/ui/Button";
@@ -37,10 +38,10 @@ async function loadPost(id: string) {
   return Post.findById(id)
     .populate({ path: "createdUser", select: "firstName lastName avatar bio profession socialLinks followers" })
     .populate({ path: "comments.user", select: "firstName lastName avatar profession" })
-    .lean<any>();
+    .lean<LeanPost>();
 }
 
-function canView(post: any, viewer: { _id: string; role: number } | null) {
+function canView(post: LeanPost, viewer: { _id: string; role: number } | null) {
   const isOwner = !!viewer && String(post.createdUser?._id ?? post.createdUser) === viewer._id;
   const isAdmin = !!viewer && viewer.role === 1;
   if (post.status !== "published") return isOwner || isAdmin;
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = post.seoDescription || truncate(post.description || "", 160);
   const url = absoluteUrl(`/home/${id}`);
   const image = post.thumbnail || "/favicon/freepik__the-style-is-candid-image-photography-with-natural__70521.png";
-  const author = post.createdUser ? fullName(post.createdUser.firstName, post.createdUser.lastName) : undefined;
+  const author = isPopulatedUser(post.createdUser) ? fullName(post.createdUser.firstName, post.createdUser.lastName) : undefined;
   const isPublic = post.status === "published" && post.visible === "public";
   return {
     title,
@@ -84,7 +85,7 @@ export default async function ArticlePage({ params }: Props) {
   const [post, viewer] = await Promise.all([loadPost(id), getCurrentUser()]);
   if (!post || !canView(post, viewer)) notFound();
 
-  const author = post.createdUser && typeof post.createdUser === "object" ? post.createdUser : null;
+  const author = isPopulatedUser(post.createdUser) ? post.createdUser : null;
   const authorId = String(author?._id ?? post.createdUser);
   const isOwner = !!viewer && viewer._id === authorId;
   const isLoggedIn = !!viewer;
@@ -93,24 +94,24 @@ export default async function ArticlePage({ params }: Props) {
   const { html, headings } = extractHeadings(safeHtml);
 
   const likesCount = Array.isArray(post.likes) ? post.likes.length : 0;
-  const liked = !!viewer && (post.likes ?? []).some((l: any) => String(l.user) === viewer._id);
+  const liked = !!viewer && (post.likes ?? []).some((l: LeanLike) => String(l.user) === viewer._id);
   const bookmarked = !!viewer && viewer.bookmarks.includes(String(post._id));
   const isFollowing = !!viewer && viewer.following.includes(authorId);
 
-  const comments: CommentData[] = (post.comments ?? []).map((c: any) => ({
+  const comments: CommentData[] = (post.comments ?? []).map((c: LeanComment) => ({
     _id: String(c._id),
     text: c.text,
     parent: c.parent ? String(c.parent) : null,
     createdAt: new Date(c.createdAt).toISOString(),
     user:
-      c.user && typeof c.user === "object"
+      isPopulatedUser(c.user)
         ? { _id: String(c.user._id), firstName: c.user.firstName, lastName: c.user.lastName, avatar: c.user.avatar, profession: c.user.profession }
         : null,
   }));
 
   // Related + more from author (public, published only)
   const publicFilter = { status: "published", visible: "public", _id: { $ne: post._id } };
-  const relatedOr: any[] = [];
+  const relatedOr: Record<string, unknown>[] = [];
   if (post.category) relatedOr.push({ category: post.category });
   if (post.tags?.length) relatedOr.push({ tags: { $in: post.tags } });
   const [relatedRaw, moreRaw, authorPostsCount] = await Promise.all([
@@ -120,14 +121,14 @@ export default async function ArticlePage({ params }: Props) {
           .limit(3)
           .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt createdUser")
           .populate({ path: "createdUser", select: "firstName lastName avatar" })
-          .lean<any[]>()
-      : Promise.resolve([] as any[]),
+          .lean<LeanPost[]>()
+      : Promise.resolve([] as LeanPost[]),
     Post.find({ ...publicFilter, createdUser: authorId })
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(4)
       .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt createdUser")
       .populate({ path: "createdUser", select: "firstName lastName avatar" })
-      .lean<any[]>(),
+      .lean<LeanPost[]>(),
     Post.countDocuments({ status: "published", visible: "public", createdUser: authorId }),
   ]);
   const related = relatedRaw.map(toPostCardData);

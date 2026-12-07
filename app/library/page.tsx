@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/libs/auth";
 import { timeAgo } from "@/libs/utils";
 import User from "@/models/user";
 import "@/models/post";
+import type { LeanPost, LeanReadingHistoryEntry, LeanUserWithLibrary } from "@/libs/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/Tabs";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -26,14 +27,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     .select("bookmarks readingHistory")
     .populate({ path: "bookmarks", select: POST_FIELDS, populate: { path: "createdUser", select: "firstName lastName avatar" } })
     .populate({ path: "readingHistory.post", select: POST_FIELDS, populate: { path: "createdUser", select: "firstName lastName avatar" } })
-    .lean<any>();
+    .lean<LeanUserWithLibrary>();
 
-  const bookmarks: any[] = (user?.bookmarks ?? [])
-    .filter((p: any) => p && p.status === "published")
+  const bookmarks: LeanPost[] = (user?.bookmarks ?? [])
+    .filter((p): p is LeanPost => !!p && p.status === "published")
     .reverse();
-  const history: { post: any; readAt: Date }[] = (user?.readingHistory ?? [])
-    .filter((h: any) => h?.post && h.post.status === "published")
-    .sort((a: any, b: any) => new Date(b.readAt).getTime() - new Date(a.readAt).getTime());
+  const history: LeanReadingHistoryEntry<LeanPost>[] = (user?.readingHistory ?? [])
+    .filter((h): h is LeanReadingHistoryEntry<LeanPost> => !!h?.post && h.post.status === "published")
+    .sort((a, b) => new Date(b.readAt).getTime() - new Date(a.readAt).getTime());
 
   const requested = (await searchParams).tab;
   const initialTab = requested === "history" ? "history" : "bookmarks";

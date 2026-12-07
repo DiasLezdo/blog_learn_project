@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/libs/auth";
 import { formatDate, formatDateTime, isValidObjectId } from "@/libs/utils";
 import Post from "@/models/post";
 import "@/models/user";
+import { isPopulatedUser, type LeanComment, type LeanPost } from "@/libs/types";
 import { StatCard } from "@/app/components/dashboard/StatCard";
 import { LikesOverTimeChart } from "@/app/components/dashboard/charts";
 import { CommentsModeration } from "@/app/components/dashboard/CommentsModeration";
@@ -29,14 +30,14 @@ export default async function PostAnalyticsPage({ params }: { params: Promise<{ 
     .select("title subtitle status visible thumbnail category tags views reads likes comments bookmarksCount readingTime createdAt updatedAt publishedAt scheduledAt versions createdUser")
     .populate({ path: "createdUser", select: "firstName lastName email avatar" })
     .populate({ path: "comments.user", select: "firstName lastName avatar" })
-    .lean<any>();
+    .lean<LeanPost>();
   if (!raw) notFound();
   if (String(raw.createdUser?._id ?? raw.createdUser) !== user._id && user.role !== 1) notFound();
 
   const post = toPostRow(raw);
   const readRate = post.views > 0 ? Math.round((post.reads / post.views) * 100) : 0;
   const comments: CommentRow[] = (raw.comments ?? [])
-    .map((c: any) => ({
+    .map((c: LeanComment) => ({
       _id: String(c._id),
       postId: post._id,
       postTitle: post.title,
@@ -44,7 +45,7 @@ export default async function PostAnalyticsPage({ params }: { params: Promise<{ 
       parent: c.parent ? String(c.parent) : null,
       createdAt: c.createdAt ? new Date(c.createdAt).toISOString() : new Date().toISOString(),
       user:
-        c.user && typeof c.user === "object" && c.user.firstName
+        isPopulatedUser(c.user) && c.user.firstName
           ? { _id: String(c.user._id), firstName: c.user.firstName, lastName: c.user.lastName, avatar: c.user.avatar }
           : null,
     }))

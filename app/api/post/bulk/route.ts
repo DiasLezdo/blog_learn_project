@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     }
     await dbConnect();
 
-    const filter: Record<string, any> = { _id: { $in: ids } };
+    const filter: Record<string, unknown> = { _id: { $in: ids } };
     if (session.role !== 1) filter.createdUser = session._id;
 
     let result;

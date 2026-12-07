@@ -4,6 +4,7 @@ import { FilePen, PenLine, Settings } from "lucide-react";
 import dbConnect from "@/libs/dbConn";
 import { getCurrentUser } from "@/libs/auth";
 import Post from "@/models/post";
+import type { LeanPost } from "@/libs/types";
 import { ProfileHeader } from "../components/profile/ProfileHeader";
 import { AvatarUploader } from "../components/profile/AvatarUploader";
 import { Button } from "../components/ui/Button";
@@ -26,7 +27,7 @@ export default async function ProfilePage() {
   const posts = await Post.find({ createdUser: user._id })
     .sort({ createdAt: -1 })
     .select("title description thumbnail coverAlt tags category readingTime views likes comments status visible publishedAt createdAt")
-    .lean<any[]>();
+    .lean<LeanPost[]>();
 
   const published = posts.filter((p) => p.status === "published");
   const drafts = posts.filter((p) => p.status !== "published");
@@ -34,7 +35,7 @@ export default async function ProfilePage() {
   const totalLikes = posts.reduce((n, p) => n + (Array.isArray(p.likes) ? p.likes.length : 0), 0);
 
   const author = { _id: user._id, firstName: user.firstName, lastName: user.lastName, avatar: user.avatar };
-  const serialize = (p: any) => ({ ...toPostCardData(p), author });
+  const serialize = (p: LeanPost) => ({ ...toPostCardData(p), author });
 
   return (
     <div className="container-page py-8 animate-in">

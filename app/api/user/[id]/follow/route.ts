@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Types } from "mongoose";
 import dbConnect from "@/libs/dbConn";
 import { getSessionUserFromRequest } from "@/libs/auth";
 import { notify } from "@/libs/notify";
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ]);
     if (!target || !me) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    const already = (me.following ?? []).some((f: any) => String(f) === id);
+    const already = (me.following ?? []).some((f: Types.ObjectId) => String(f) === id);
     if (already) {
       await Promise.all([
         User.updateOne({ _id: session._id }, { $pull: { following: id } }),

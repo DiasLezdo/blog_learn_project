@@ -1,4 +1,5 @@
-import Post from "@/models/post";
+import type { HydratedDocument } from "mongoose";
+import Post, { type IPost } from "@/models/post";
 import { parseTags, readingTimeFromHtml, slugify, stripHtml, POST_CATEGORIES } from "./utils";
 
 /** Filter for posts that readers may see. */
@@ -72,7 +73,7 @@ export function validatePublishable(fields: { title?: string; description?: stri
 }
 
 /** Apply normalized optional fields from the form to a post document. */
-export function applyPostFields(post: any, input: PostInput, opts: { isNew: boolean }) {
+export function applyPostFields(post: HydratedDocument<IPost>, input: PostInput, opts: { isNew: boolean }) {
   if (input.title !== undefined) post.title = input.title.trim();
   if (input.subtitle !== undefined) post.subtitle = input.subtitle.trim().slice(0, 200);
   if (input.description !== undefined) post.description = input.description.trim();

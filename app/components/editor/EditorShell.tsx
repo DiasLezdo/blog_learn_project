@@ -142,7 +142,7 @@ export function EditorShell({ mode, post, authorName }: { mode: "new" | "edit"; 
 
   const refreshCounts = useCallback((editor: TiptapEditor) => {
     const html = editor.getHTML();
-    const storage = (editor.storage as any).characterCount;
+    const storage = (editor.storage as unknown as { characterCount?: { words?: () => number; characters?: () => number } }).characterCount;
     setCounts({
       words: storage?.words?.() ?? countWords(stripHtml(html)),
       chars: storage?.characters?.() ?? stripHtml(html).length,
@@ -159,7 +159,7 @@ export function EditorShell({ mode, post, authorName }: { mode: "new" | "edit"; 
       const res = await fetch(`/api/post/${postId}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setVersions((data.post?.versions ?? []).map((v: any) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })));
+      setVersions((data.post?.versions ?? []).map((v: { title?: string; content?: string; savedAt?: string }) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })));
       setServerUpdatedAt(data.post?.updatedAt ?? null);
     } catch {}
   }, [postId]);
@@ -334,7 +334,7 @@ export function EditorShell({ mode, post, authorName }: { mode: "new" | "edit"; 
       const fresh = await fetch(`/api/post/${postId}`, { cache: "no-store" }).then((r) => r.json());
       const p = fresh.post;
       setDraft((d) => ({ ...d, title: p.title ?? d.title, content: p.content ?? d.content }));
-      setVersions((p.versions ?? []).map((v: any) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })));
+      setVersions((p.versions ?? []).map((v: { title?: string; content?: string; savedAt?: string }) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })));
       setServerUpdatedAt(p.updatedAt ?? null);
       setEditorKey((k) => k + 1);
       setDirty(false);

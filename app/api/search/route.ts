@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Types } from "mongoose";
+import { isPopulatedUser, type LeanPost, type LeanUser } from "@/libs/types";
 import dbConnect from "@/libs/dbConn";
 import Post from "@/models/post";
 import User from "@/models/user";
@@ -24,14 +26,14 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, parseInt(sp.get("page") || "1", 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(sp.get("limit") || "12", 10) || 12));
 
-    const filter: Record<string, any> = { status: "published", visible: "public" };
+    const filter: Record<string, unknown> = { status: "published", visible: "public" };
 
     // Optional: only posts from authors the signed-in user follows
     if (sp.get("following") === "1") {
       const session = await getSessionUserFromRequest(req);
       if (!session) return NextResponse.json({ posts: [], total: 0, page, limit, hasMore: false });
-      const me = await User.findById(session._id).select("following").lean<any>();
-      const ids = (me?.following ?? []).map((f: any) => String(f));
+      const me = await User.findById(session._id).select("following").lean<Pick<LeanUser, "following">>();
+      const ids = (me?.following ?? []).map((f: Types.ObjectId) => String(f));
       if (ids.length === 0) return NextResponse.json({ posts: [], total: 0, page, limit, hasMore: false });
       filter.createdUser = { $in: ids };
     }
@@ -58,7 +60,7 @@ export async function GET(req: NextRequest) {
         .limit(limit)
         .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt createdUser")
         .populate({ path: "createdUser", select: "firstName lastName avatar" })
-        .lean<any[]>(),
+        .lean<LeanPost[]>(),
       Post.countDocuments(filter),
     ]);
 
@@ -75,7 +77,7 @@ export async function GET(req: NextRequest) {
       likesCount: Array.isArray(p.likes) ? p.likes.length : 0,
       commentsCount: Array.isArray(p.comments) ? p.comments.length : 0,
       publishedAt: p.publishedAt ?? p.createdAt,
-      author: p.createdUser
+      author: isPopulatedUser(p.createdUser)
         ? { _id: String(p.createdUser._id), firstName: p.createdUser.firstName, lastName: p.createdUser.lastName, avatar: p.createdUser.avatar }
         : null,
     }));

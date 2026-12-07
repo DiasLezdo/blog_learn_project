@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/libs/auth";
 import { cn } from "@/libs/utils";
 import Post from "@/models/post";
 import "@/models/user";
+import type { LeanPost } from "@/libs/types";
 import { PostCard, toPostCardData } from "@/app/components/post/PostCard";
 import { Button } from "@/app/components/ui/Button";
 import { buttonClasses } from "@/app/components/ui/buttonStyles";
@@ -33,7 +34,7 @@ export default async function MyPostsPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, parseInt(sp.page || "1", 10) || 1);
 
   await dbConnect();
-  const filter: Record<string, any> = { createdUser: user._id };
+  const filter: Record<string, unknown> = { createdUser: user._id };
   if (status !== "all") filter.status = status;
 
   const [docs, total, counts] = await Promise.all([
@@ -43,7 +44,7 @@ export default async function MyPostsPage({ searchParams }: { searchParams: Prom
       .limit(PAGE_SIZE)
       .select("title description thumbnail coverAlt tags category readingTime publishedAt createdAt likes comments views status visible createdUser")
       .populate({ path: "createdUser", select: "firstName lastName avatar" })
-      .lean<any[]>(),
+      .lean<LeanPost[]>(),
     Post.countDocuments(filter),
     Post.aggregate([{ $match: { createdUser: new mongoose.Types.ObjectId(user._id) } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);

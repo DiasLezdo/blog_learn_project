@@ -7,6 +7,7 @@ import { publishDuePosts } from "@/libs/posts";
 import { POST_CATEGORIES } from "@/libs/utils";
 import Post from "@/models/post";
 import "@/models/user";
+import type { LeanPost } from "@/libs/types";
 import { PostCard, toPostCardData, type PostCardData } from "../components/post/PostCard";
 import { Feed } from "../components/home/Feed";
 import { FeedTabs, type FeedTab } from "../components/home/FeedTabs";
@@ -39,15 +40,15 @@ async function loadFeatured(): Promise<PostCardData | null> {
     .sort({ views: -1, publishedAt: -1 })
     .select(select)
     .populate(populate)
-    .lean<any>();
+    .lean<LeanPost>();
   if (!post) {
-    post = await Post.findOne(PUBLIC).sort({ publishedAt: -1, createdAt: -1 }).select(select).populate(populate).lean<any>();
+    post = await Post.findOne(PUBLIC).sort({ publishedAt: -1, createdAt: -1 }).select(select).populate(populate).lean<LeanPost>();
   }
   return post ? toPostCardData(post) : null;
 }
 
 async function loadLatest(category: string, excludeId?: string) {
-  const filter: Record<string, any> = { ...PUBLIC };
+  const filter: Record<string, unknown> = { ...PUBLIC };
   if (category) filter.category = category;
   if (excludeId) filter._id = { $ne: excludeId };
   const [posts, total] = await Promise.all([
@@ -56,7 +57,7 @@ async function loadLatest(category: string, excludeId?: string) {
       .limit(PAGE_SIZE)
       .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt createdUser")
       .populate({ path: "createdUser", select: "firstName lastName avatar" })
-      .lean<any[]>(),
+      .lean<LeanPost[]>(),
     Post.countDocuments(filter),
   ]);
   return { posts: posts.map(toPostCardData), total, hasMore: total > PAGE_SIZE };

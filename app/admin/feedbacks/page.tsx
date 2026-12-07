@@ -1,13 +1,14 @@
 import dbConnect from "@/libs/dbConn";
 import FeedBack from "@/models/feedback";
 import { FeedbackList, type FeedbackRow } from "@/app/components/admin/FeedbackList";
+import type { LeanFeedback } from "@/libs/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback · Admin" };
 
 export default async function AdminFeedbackPage() {
   await dbConnect();
-  const docs = await FeedBack.find().sort({ createdAt: -1 }).limit(300).lean<any[]>();
+  const docs = await FeedBack.find().sort({ createdAt: -1 }).limit(300).lean<LeanFeedback[]>();
   const items: FeedbackRow[] = docs.map((f) => ({
     _id: String(f._id),
     email: f.email ?? "",

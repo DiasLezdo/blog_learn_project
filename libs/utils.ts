@@ -138,8 +138,9 @@ export function extractHeadings(html: string): {
 /** Message from an Error or an error-like object (e.g. Cloudinary's plain-object errors). */
 export function errorMessage(err: unknown, fallback = "Something went wrong"): string {
   if (err instanceof Error && err.message) return err.message;
-  if (err && typeof err === "object" && "message" in err && typeof (err as any).message === "string") {
-    return (err as any).message;
+  if (err && typeof err === "object" && "message" in err) {
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
   }
   if (typeof err === "string" && err) return err;
   return fallback;

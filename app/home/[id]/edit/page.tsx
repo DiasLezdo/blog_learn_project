@@ -51,7 +51,7 @@ export default function EditPostPage() {
         coverUrl: p.thumbnail ?? "",
         coverAlt: p.coverAlt ?? "",
         updatedAt: p.updatedAt ?? "",
-        versions: (p.versions ?? []).map((v: any) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })),
+        versions: (p.versions ?? []).map((v: { title?: string; content?: string; savedAt?: string }) => ({ title: v.title ?? "", content: v.content ?? "", savedAt: v.savedAt })),
       });
     } catch {
       setError("Something went wrong while loading the story.");

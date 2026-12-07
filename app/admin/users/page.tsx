@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/libs/auth";
 import User from "@/models/user";
 import Post from "@/models/post";
 import { UsersTable, type UserRow } from "@/app/components/admin/UsersTable";
+import type { LeanUser } from "@/libs/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Users · Admin" };
@@ -14,10 +15,10 @@ export default async function AdminUsersPage() {
 
   await dbConnect();
   const [users, counts] = await Promise.all([
-    User.find().sort({ createdAt: -1 }).select("firstName lastName email avatar role verify profession createdAt followers").lean<any[]>(),
-    Post.aggregate([{ $group: { _id: "$createdUser", n: { $sum: 1 } } }]),
+    User.find().sort({ createdAt: -1 }).select("firstName lastName email avatar role verify profession createdAt followers").lean<LeanUser[]>(),
+    Post.aggregate<{ _id: unknown; n: number }>([{ $group: { _id: "$createdUser", n: { $sum: 1 } } }]),
   ]);
-  const postCount = new Map<string, number>(counts.map((c: any) => [String(c._id), c.n]));
+  const postCount = new Map<string, number>(counts.map((c) => [String(c._id), c.n]));
 
   const rows: UserRow[] = users.map((u) => ({
     _id: String(u._id),

@@ -3,6 +3,7 @@ import { getSessionUser } from "@/libs/auth";
 import { publishDuePosts } from "@/libs/posts";
 import Post from "@/models/post";
 import "@/models/user";
+import type { LeanPost } from "@/libs/types";
 import { Hero } from "./components/landing/Hero";
 import { LatestStories } from "./components/landing/LatestStories";
 import { Features } from "./components/landing/Features";
@@ -28,7 +29,7 @@ export default async function LandingPage() {
         .limit(6)
         .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt createdUser")
         .populate({ path: "createdUser", select: "firstName lastName avatar" })
-        .lean<any[]>(),
+        .lean<LeanPost[]>(),
       Post.countDocuments(PUBLIC),
       Post.aggregate([{ $match: PUBLIC }, { $group: { _id: "$category", count: { $sum: 1 } } }]),
     ]);

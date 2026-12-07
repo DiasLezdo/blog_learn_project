@@ -8,6 +8,7 @@ import { publishDuePosts } from "@/libs/posts";
 import { fullName, isValidObjectId, truncate } from "@/libs/utils";
 import User from "@/models/user";
 import Post from "@/models/post";
+import type { LeanPost, LeanUser } from "@/libs/types";
 import { ProfileHeader } from "@/app/components/profile/ProfileHeader";
 import { FollowButton } from "@/app/components/post/FollowButton";
 import { PostCard, toPostCardData } from "@/app/components/post/PostCard";
@@ -21,7 +22,7 @@ const PUBLIC = { status: "published", visible: "public" } as const;
 async function loadAuthor(id: string) {
   if (!isValidObjectId(id)) return null;
   await dbConnect();
-  return User.findById(id).select("firstName lastName username profession bio avatar socialLinks followers").lean<any>();
+  return User.findById(id).select("firstName lastName username profession bio avatar socialLinks followers").lean<LeanUser>();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -59,7 +60,7 @@ export default async function AuthorPage({
       .skip((page - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
       .select("title description thumbnail coverAlt tags category readingTime views likes comments publishedAt createdAt")
-      .lean<any[]>(),
+      .lean<LeanPost[]>(),
     Post.countDocuments(filter),
   ]);
 
